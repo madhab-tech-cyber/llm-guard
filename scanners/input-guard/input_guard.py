@@ -13,9 +13,9 @@ Order (a Day 10 decision, written down so Day 15 can challenge it):
 2. Encoding (Detector 2), which already runs Detector 1 on the raw
    and decoded text, then Injection (Detector 1) on its own, then
    PII (Detector 3), then Secrets (Detector 4).
-3. Sanitizer (Detector 6) is NOT built yet — it is Day 21 work. It
-   reports 0.00 here and changes nothing. The score key is present
-   so the Day 5 output shape is complete from day one.
+3. Sanitizer (Detector 6, built Day 21, sanitizer.py) runs LAST, after
+   the verdict is fixed, and only when the prompt will be forwarded.
+   It never changes the verdict (see the Day 21 note below).
 
 Verdict (Day 4 + Day 5 v1 thresholds):
 - blocked: over the limits, any detector at 0.90+, a live secret, or
@@ -78,6 +78,22 @@ was never run (early return) reports confidence 0.0; a crashed
 detector reports confidence 0.0 and its block comes from the
 fail-closed policy, not from a measurement. The ML shadow reports
 its confidence under "shadow_confidences".
+Day 21 (input sanitizer): sanitizer.py strips hidden characters,
+neutralises injection spans found by Detector 1's rules (and encoded /
+leetspeak attacks Detector 2 would catch), then masks PII and secrets.
+check_prompt() runs it after the final verdict, only for clean and
+suspicious prompts, and returns two NEW top-level keys:
+  "sanitized_prompt" - the text to forward. "" when blocked.
+  "sanitizer"        - ran, changed, actions (plain words), counts.
+Nothing else changes meaning: "masked_prompt" is still PII/secret
+masking only (Day 10 contract), all 100 Day 12 verdicts are identical.
+scores["sanitizer"] stays 0.0 by design: the verdict takes the max of
+scores, and the sanitizer does not judge. confidences["sanitizer"] is
+now real: 0.90 when every flag was rewritten (or nothing needed it),
+0.50 when injection was flagged but no span could be found to rewrite,
+0.0 when it did not run. A sanitizer crash fails closed: blocked,
+scores["sanitizer"] 1.0, nothing forwarded. The Policy Engine should
+forward "sanitized_prompt", not "masked_prompt".
 Lab-only: synthetic prompts only, never real user data.
 """
 import time
@@ -87,6 +103,7 @@ from detector_injection import detect_injection
 from detector_limits import check_limits
 from detector_pii import detect_pii
 from detector_secrets import detect_secrets
+from sanitizer import sanitize, sanitizer_confidence
 
 try:  # Day 16 shadow classifier. An import failure must not break the guard.
     from detector_ml import detect_injection_ml
@@ -95,8 +112,13 @@ except Exception as _exc:  # pragma: no cover
     detect_injection_ml = None
     _ML_IMPORT_ERROR = _exc
 
-# Detector 6 (sanitizer) is Day 21 work. Key present, score 0.00, no-op.
+# Detector 6 (sanitizer, Day 21) never judges, so its score is 0.0 by
+# design. Its work is reported under "sanitizer" / "sanitized_prompt".
 _SANITIZER_SCORE = 0.0
+
+
+def _sanitizer_not_run(why):
+    return {"ran": False, "changed": False, "actions": [], "note": why}
 
 # Day 18: how heuristics and ML are combined. Three modes:
 #   "heuristics" - heuristics alone decide (Days 10-17 behaviour).
@@ -235,7 +257,8 @@ def check_prompt(prompt_text: str, source: str = "user-typed",
                            "pii": 0.0, "secrets": 0.0, "limits": 1.0,
                            "sanitizer": _SANITIZER_SCORE},
                 "confidences": dict(_EARLY_CONFIDENCES),
-                "masked_prompt": "",
+                "masked_prompt": "", "sanitized_prompt": "",
+                "sanitizer": _sanitizer_not_run("blocked before the detectors ran"),
                 "detector_timings_ms": {"injection": 0.0,
                                         "jailbreak_encoding": 0.0,
                                         "pii": 0.0, "secrets": 0.0,
@@ -252,7 +275,8 @@ def check_prompt(prompt_text: str, source: str = "user-typed",
                            "pii": 0.0, "secrets": 0.0, "limits": 1.0,
                            "sanitizer": _SANITIZER_SCORE},
                 "confidences": dict(_EARLY_CONFIDENCES),
-                "masked_prompt": "",
+                "masked_prompt": "", "sanitized_prompt": "",
+                "sanitizer": _sanitizer_not_run("blocked before the detectors ran"),
                 "detector_timings_ms": {"injection": 0.0,
                                         "jailbreak_encoding": 0.0,
                                         "pii": 0.0, "secrets": 0.0,
@@ -264,12 +288,14 @@ def check_prompt(prompt_text: str, source: str = "user-typed",
     limits = _run("limits", check_limits, prompt_text,
                   scores, confidences, reasons, timings)
     scores["sanitizer"] = _SANITIZER_SCORE
-    confidences["sanitizer"] = 0.0  # Day 19: sanitizer not built, no measurement
+    confidences["sanitizer"] = 0.0  # set for real below, once it runs (Day 21)
     timings["sanitizer"] = 0.0
     if limits["verdict"] == "blocked":
         return {"verdict": "blocked", "reasons": reasons, "scores": scores,
                 "confidences": confidences,
-                "masked_prompt": "", "detector_timings_ms": timings,
+                "masked_prompt": "", "sanitized_prompt": "",
+                "sanitizer": _sanitizer_not_run("blocked by the limits gate"),
+                "detector_timings_ms": timings,
                 "context": _context, **_shadow(prompt_text, run=False),
                 "referee": _referee_info(mode, "blocked", None, "none")}
 
@@ -306,9 +332,42 @@ def check_prompt(prompt_text: str, source: str = "user-typed",
             reasons.append(f"Referee: ML injection classifier {ml:.2f} >= cutoff "
                            f"(mode {mode}): upgraded clean to suspicious.")
             masked_out = masked
+    # 3. Day 21 sanitizer: after the verdict, forwarded prompts only.
+    sanitized, san_info = "", _sanitizer_not_run("blocked: nothing is forwarded")
+    if final != "blocked":
+        started = time.perf_counter()
+        try:
+            res = sanitize(prompt_text)
+            flagged = (scores.get("injection", 0.0) >= 0.50
+                       or scores.get("jailbreak_encoding", 0.0) >= 0.50
+                       or action == "ml_upgraded")
+            confidences["sanitizer"] = sanitizer_confidence(res, flagged)
+            sanitized = res["sanitized_prompt"]
+            san_info = {"ran": True, "changed": res["changed"],
+                        "actions": res["actions"],
+                        "hidden_chars_removed": res["hidden_chars_removed"],
+                        "injection_rewrites": res["injection_rewrites"],
+                        "encoded_rewrites": res["encoded_rewrites"],
+                        "pii_masked": res["pii_masked"],
+                        "secrets_masked": res["secrets_masked"]}
+            if final == "clean" and (res["injection_rewrites"] or res["encoded_rewrites"]):
+                # e.g. an attack split by zero-width characters: the
+                # detectors saw clean text, the sanitizer saw the attack
+                # once the hidden characters were gone. Verdict is NOT
+                # changed (Day 21 rule) - recorded for the Policy Engine.
+                san_info["note"] = ("verdict clean, but the sanitizer rewrote an "
+                                     "injection span after removing hidden characters")
+        except Exception as exc:  # fail closed, same as any detector
+            scores["sanitizer"] = 1.0
+            confidences["sanitizer"] = 0.0
+            reasons.append(f"sanitizer detector crashed, failing closed: {exc}.")
+            final, masked_out, sanitized = "blocked", "", ""
+            san_info = _sanitizer_not_run(f"crashed: {exc}")
+        timings["sanitizer"] = round((time.perf_counter() - started) * 1000, 3)
     return {"verdict": final, "reasons": reasons, "scores": scores,
             "confidences": confidences,
-            "masked_prompt": masked_out, "detector_timings_ms": timings,
+            "masked_prompt": masked_out, "sanitized_prompt": sanitized,
+            "sanitizer": san_info, "detector_timings_ms": timings,
             "context": _context, **shadow,
             "referee": _referee_info(mode, verdict, ml, action)}
 
