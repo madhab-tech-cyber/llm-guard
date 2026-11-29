@@ -53,6 +53,8 @@ def decide(*, policy: dict[str, Any], request_id: str, stage: str,
             action, rule_id, code = first["action"], first["name"], "RULE_MATCH"
             if action == "REDACT" and not masked_available:
                 action, code = "BLOCK", "MASK_UNAVAILABLE"
+            elif action == "ALLOW" and verdict == "suspicious":
+                action, code = "FLAG", "GUARD_SUSPICIOUS"
         elif verdict == "suspicious":
             action, code = "FLAG", "GUARD_SUSPICIOUS"
         else:

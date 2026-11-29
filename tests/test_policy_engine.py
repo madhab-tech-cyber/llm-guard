@@ -47,6 +47,11 @@ class EngineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             risk_score({"injection": float("nan")}, stage="input")
 
+    def test_allow_rule_cannot_downgrade_suspicious_guard(self):
+        result = self.run_decision(policy=policy("ALLOW"), verdict="suspicious",
+                                   scores={"injection": 0.9})
+        self.assertEqual((result.action, result.reason_code), ("FLAG", "GUARD_SUSPICIOUS"))
+
     def test_quota_denial_is_audited(self):
         quota = RateLimiter(limit=1, window_seconds=60)
         first = self.run_decision(quota=quota, caller_id="lab-caller")

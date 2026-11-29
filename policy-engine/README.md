@@ -29,3 +29,5 @@ result = decide(policy=policy, request_id="synthetic_1", stage="input",
 Member 1–3 input mappings, verified mask provenance and delivery semantics need cross-member sign-off. Member 5 may run the standalone synthetic harness today; CSV/JSON export and a production adapter are planned.
 
 Day 22 fail-closed regressions cover invalid verdicts, non-finite scores, missing verified masks, quota denial and unavailable audit. Day 23 adds `load_config(path)` for a small strict JSON lab configuration (example: `policy-engine/examples/lab-config.json`). It requires an explicit audit path and bounded quota settings. This is local configuration, not a deployment manifest or a shared service contract.
+
+Day 28 correction: a matching ALLOW rule cannot downgrade a suspicious guard verdict; the result stays FLAG. See `day30-checkpoint.md` for local test and standalone timing evidence.
