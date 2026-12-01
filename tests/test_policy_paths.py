@@ -34,7 +34,7 @@ class PolicyPathsTests(unittest.TestCase):
         self.assertTrue(all(d.audit_ok for d in outcomes))
         rows = [json.loads(line) for line in self.path.read_text().splitlines()]
         self.assertEqual([r["decision"] for r in rows], ["ALLOW", "BLOCK", "REDACT", "FLAG"])
-        self.assertTrue(all(set(r) == {"time_utc", "request_id", "stage", "decision", "policy_version", "reason_code", "rule_id"} for r in rows))
+        self.assertTrue(all(set(r) == {"time_utc", "request_id", "stage", "decision", "policy_version", "policy_id", "reason_code", "rule_id"} for r in rows))
 
     def test_missing_required_score_blocks_and_audits(self):
         result = self.evaluate("input", {"pii": 0.0})

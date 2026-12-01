@@ -64,6 +64,7 @@ def decide(*, policy: dict[str, Any], request_id: str, stage: str,
     try:
         audit.append(request_id=request_id, stage=stage, decision=action,
                      policy_version=policy.get("policy_version", "unknown") if isinstance(policy, dict) else "unknown",
+                     policy_id=policy.get("policy_id", "unknown") if isinstance(policy, dict) else "unknown",
                      reason_code=code, rule_id=rule_id)
     except AuditError:
         return Decision("BLOCK", "AUDIT_UNAVAILABLE", None, False)

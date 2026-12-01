@@ -33,7 +33,7 @@ class EngineTests(unittest.TestCase):
         rows = [json.loads(line) for line in self.path.read_text().splitlines()]
         self.assertEqual([row["decision"] for row in rows], ["ALLOW", "FLAG"])
         self.assertEqual(rows[1]["rule_id"], "high-injection")
-        self.assertEqual(set(rows[0]), {"time_utc", "request_id", "stage", "decision", "policy_version", "reason_code", "rule_id"})
+        self.assertEqual(set(rows[0]), {"time_utc", "request_id", "stage", "decision", "policy_version", "policy_id", "reason_code", "rule_id"})
 
     def test_priority_and_tie_conflict(self):
         rules = policy("ALLOW")
