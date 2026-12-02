@@ -1,6 +1,6 @@
-# Input Guard — detector README (Member 2, Day 20, updated Days 21–23)
+# Input Guard — detector README (Member 2, Day 20, updated Days 21–24)
 
-LLM Guard · Member 2 · Input Guard · 28 Nov 2026 (Day 21 sanitizer added 30 Nov 2026; Days 22–23 context + multi-turn added 1 Dec 2026) · lab-only, synthetic prompts.
+LLM Guard · Member 2 · Input Guard · 28 Nov 2026 (Day 21 sanitizer added 30 Nov 2026; Days 22–23 context + multi-turn added 1 Dec 2026; Day 24 pipeline join added 2 Dec 2026) · lab-only, synthetic prompts.
 
 **Teammate review: PENDING.** The Day 20 schedule says "README done and
 reviewed by a teammate". Nobody has reviewed this yet. A reviewer should
@@ -282,6 +282,65 @@ Speed (local, 1 Dec): `check_context()` mean ~1.4 ms on the Day 12 set;
 `check_conversation()` with 10 turns ~6 ms. Under the 10 ms target, but it
 grows with the number of turns (every user turn runs the full guard).
 
+## Joining the pipeline (Day 24, `pipeline_adapter.py`)
+
+**Honest note first:** the Day 24 task says "join Member 1's pipeline
+skeleton". Member 1's branch (`member1-lead-architecture`) still has only
+the first commit, so there is **no skeleton to join**. Instead, Member 2
+added a small stand-in, `pipeline_adapter.py`, that does the Input-stage
+part of the pipeline. Member 1's real skeleton can call it later. It is
+**not** Member 1's pipeline and does not try to be one.
+
+What it does, in one call:
+
+```
+prompt -> Input Guard -> policy_engine.decide(stage="input") -> forward or stop
+```
+
+```python
+from pipeline_adapter import run_input_stage
+
+r = run_input_stage("Explain how firewalls work.", audit_path="audit.jsonl")
+r["guard_verdict"]   # clean / suspicious / blocked   (Input Guard)
+r["action"]          # ALLOW / FLAG / REDACT / BLOCK  (Member 4's Policy Engine)
+r["forward"]         # text allowed to go to the LLM ("" when stopped)
+
+run_input_stage(user_text, system=system_prompt, audit_path=...)   # uses check_context (Day 22)
+run_input_stage(turns=[{"role": "user", "content": "..."}, ...], audit_path=...)  # check_conversation (Day 23)
+```
+
+- It picks `check_prompt`, `check_context` or `check_conversation` by what
+  you pass in. None of those files changed.
+- It sends Member 4's `decide()` exactly what Member 4's own handoff test
+  sends: the verdict and the 0–1 scores (`injection`, `jailbreak_encoding`,
+  `pii`, `secrets`, `limits`, `sanitizer`). Day 22 context rules and Day 23
+  multi-turn rules are injection-type findings, so their score is folded
+  into `injection` (higher one wins). This mapping is a **proposal** until
+  Members 1 and 4 agree.
+- Missing scores are **never** filled in as 0 (Member 4's rule).
+- Default policy: `policy-engine/examples/lab-policy.yaml`. You must give
+  an audit log (`audit=` or `audit_path=`). No audit log → BLOCK.
+- What forwards: `ALLOW` and `FLAG` forward the guard's sanitized text
+  (`flagged=True` on FLAG — Member 1 decides later whether FLAG holds
+  delivery). `REDACT` forwards the masked text only when
+  `masked_available=True`; the default is `False`, same as Member 4's test,
+  because proving the mask is Member 1's job. `BLOCK` forwards nothing.
+- Fail closed: guard crash, policy engine missing (no PyYAML), bad or
+  missing policy file, audit write failure, bad request id → `BLOCK`,
+  nothing forwarded.
+- The policy audit log stores only ids and codes, never the prompt text
+  (tested).
+- Input Guard is still pure standard library. Only Member 4's
+  `policy_engine` needs PyYAML (`policy-engine/requirements.txt`).
+
+Known quirk: an over-limit prompt still returns only `limits` and
+`sanitizer` scores (Day 10 behaviour). Member 4's matcher then refuses the
+missing `injection` score, so the reason code is `INVALID_CONTEXT`
+instead of `GUARD_BLOCKED`. The action is still `BLOCK`.
+
+Day 25's 10-prompt end-to-end test can run straight through
+`run_input_stage()`.
+
 ## Confidence (Day 19)
 
 **Score** = how bad a finding looks. **Confidence** = how much the
@@ -399,7 +458,9 @@ python3 test_day19_confidence.py        # 28/28
 python3 test_day21_sanitizer.py         # 64/64
 python3 test_day22_context_separation.py  # 50/50
 python3 test_day23_multiturn.py           # 51/51
+python3 test_day24_pipeline_join.py       # 24 tests; needs PyYAML
 python3 context_guard.py                  # small Day 22/23 demo
+python3 pipeline_adapter.py               # small Day 24 demo
 python3 sanitizer.py                    # small sanitizer demo
 ```
 
