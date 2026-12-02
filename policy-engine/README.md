@@ -33,3 +33,5 @@ Day 22 fail-closed regressions cover invalid verdicts, non-finite scores, missin
 Day 28 correction: a matching ALLOW rule cannot downgrade a suspicious guard verdict; the result stays FLAG. See `day30-checkpoint.md` for local test and standalone timing evidence.
 
 Days 33–34 add `policy_id` to new audit rows and `query_audit(path, request_id)` for bounded, strict lookup of one opaque request ID. Older rows without `policy_id` are not accepted by this query. See `day34-audit-query.md` for limits.
+
+Days 35–36 add `PolicyStore(path)`, `snapshot()` and `reload()` for validated in-process policy replacement. A failed reload keeps the last valid snapshot; see `day36-as-built.md` for the architecture and limits.
