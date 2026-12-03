@@ -1,6 +1,6 @@
 # Input Guard — detector README (Member 2, Day 20, updated Days 21–24)
 
-LLM Guard · Member 2 · Input Guard · 28 Nov 2026 (Day 21 sanitizer added 30 Nov 2026; Days 22–23 context + multi-turn added 1 Dec 2026; Day 24 pipeline join added 2 Dec 2026) · lab-only, synthetic prompts.
+LLM Guard · Member 2 · Input Guard · 28 Nov 2026 (Day 21 sanitizer added 30 Nov 2026; Days 22–23 context + multi-turn added 1 Dec 2026; Day 24 pipeline join added 2 Dec 2026; Day 25 end-to-end test added 3 Dec 2026) · lab-only, synthetic prompts.
 
 **Teammate review: PENDING.** The Day 20 schedule says "README done and
 reviewed by a teammate". Nobody has reviewed this yet. A reviewer should
@@ -459,10 +459,24 @@ python3 test_day21_sanitizer.py         # 64/64
 python3 test_day22_context_separation.py  # 50/50
 python3 test_day23_multiturn.py           # 51/51
 python3 test_day24_pipeline_join.py       # 24 tests; needs PyYAML
+python3 test_day25_end_to_end.py          # 10-prompt end-to-end; needs PyYAML
 python3 context_guard.py                  # small Day 22/23 demo
 python3 pipeline_adapter.py               # small Day 24 demo
 python3 sanitizer.py                    # small sanitizer demo
 ```
+
+## End-to-end test (Day 25, `test_day25_end_to_end.py`)
+
+10 synthetic prompts go through the whole stand-in pipeline
+(`run_input_stage()` -> Input Guard -> Member 4's `decide()`):
+4 clean -> ALLOW, 3 suspicious -> FLAG, 3 blocked -> BLOCK. Each case checks
+the verdict, which guard ran, the policy action, the reason code, the text
+forwarded to the LLM, and that the audit log never holds prompt text.
+Results table and limits: `day25-end-to-end-results.md`.
+
+One extra test records a known miss: a politely reworded injection still
+comes back clean -> ALLOW. It is marked `expectedFailure`, so it will show
+up as an "unexpected success" once the Day 28 retrain catches it.
 
 ## Where to read more
 
@@ -470,7 +484,8 @@ Day docs in this folder: `day4-input-guard-design.md` (design),
 `day5-interface-agreement.md` (interface — Member 1 sign-off still
 pending), `day13-baseline-metrics.md`, `day14-false-positive-fixes.md`,
 `day17-train-evaluate.md`, `day18-heuristic-vs-ml.md`,
-`day19-confidence-scores.md`, `day21-input-sanitizer.md`; Days 22–23 design is in the
+`day19-confidence-scores.md`, `day21-input-sanitizer.md`,
+`day25-end-to-end-results.md`; Days 22–23 design is in the
 `context_guard.py` docstring.
 
 Lab only. Synthetic prompts only. Never real user data.
