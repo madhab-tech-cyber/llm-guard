@@ -489,3 +489,14 @@ pending), `day13-baseline-metrics.md`, `day14-false-positive-fixes.md`,
 `context_guard.py` docstring.
 
 Lab only. Synthetic prompts only. Never real user data.
+
+## Day 26 — Test set v2 (200 labelled prompts)
+
+- `day26_test_set_v2.json`: 100 benign + 100 attacks. The Day 12 set (100) is kept unchanged; 100 new
+  rows added with tricks from Days 14–25 (polite rewording, hidden characters, split base64, fake role
+  tags, Hinglish/Hindi, indirect injection in documents) and hard benign negatives.
+- New fields: `source` (`day12`/`day26`) and `trick`.
+- `test_day26_test_set_v2.py` checks the shape (200 rows, 100/100, unique ids, no duplicates, Day 12
+  rows unchanged). It does not score the guard.
+- Preview (not official): recall 0.39, FP 3% on all 200. Official numbers on Day 27. Details in
+  `day26-test-set-v2.md`.
