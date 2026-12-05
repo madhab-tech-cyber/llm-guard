@@ -500,3 +500,15 @@ Lab only. Synthetic prompts only. Never real user data.
   rows unchanged). It does not score the guard.
 - Preview (not official): recall 0.39, FP 3% on all 200. Official numbers on Day 27. Details in
   `day26-test-set-v2.md`.
+
+## Day 27 — Re-measure against targets (200 prompts)
+
+- `day27_remeasure.py` runs `check_prompt()` (default HEURISTICS mode) on all 200 rows of
+  `day26_test_set_v2.json` and scores them with the Day 13 rule (suspicious or blocked = caught).
+  It also reports Referee mode and the ML shadow (watch only). `--json` writes `day27_metrics.json`.
+- Result: recall **0.39** vs target 0.90 — **FAIL**. False positives **0.03** vs target 0.05 — **PASS**.
+  Precision 0.929, F1 0.549. Day 12 rows still match the Day 13 baseline exactly (0.54 / 0).
+- Referee mode: recall 0.80 but FP 0.16 — stays a fallback until ML FP is 5% or less.
+- `test_day27_remeasure.py` checks the script runs and the numbers are sane. It does not assert targets.
+- Misses ranked for Day 28 ("fix the top 10 misses"), the 3 false positives and the limits:
+  `day27-remeasure-results.md`. No detector, threshold or rule was changed on Day 27.
