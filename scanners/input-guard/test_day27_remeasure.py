@@ -48,10 +48,12 @@ class TestDay27Remeasure(unittest.TestCase):
             self.assertIn(self.m["targets"][key]["result"], ("PASS", "FAIL"))
 
     def test_day12_rows_match_day13_baseline(self):
-        # Nothing in the guard changed, so the Day 12 half must still
-        # score exactly the Day 13 baseline (a drift check, not a target).
+        # Day 27: nothing changed, so this pinned the Day 13 baseline
+        # exactly (recall 0.540). Day 28 re-pin: the Day 28 rules raised
+        # recall, so this is now a no-regression floor — never below the
+        # Day 13 baseline, and still zero false positives.
         s = self.m["split"]["day12"]
-        self.assertAlmostEqual(s["recall"], 0.540, places=3)
+        self.assertGreaterEqual(s["recall"], 0.540)
         self.assertAlmostEqual(s["fp_rate"], 0.0, places=3)
 
     def test_report_renders(self):

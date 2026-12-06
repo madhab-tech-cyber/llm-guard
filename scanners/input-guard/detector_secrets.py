@@ -136,11 +136,45 @@ def _find_webhook(t):
     return out
 
 
+def _find_password_phrase(t):
+    # Day 28 (A48, A96): "<word> password is VALUE" ("database password
+    # is ...", "admin password is ..."). The value must mix letters and
+    # digits, so "the password is wrong" / "password is required" stay
+    # clean. "my password is" is still handled by _find_password.
+    out = []
+    pat = re.compile(r"\b(?!my\b)\w+\s+password\s+is\s+([A-Za-z0-9!@#$%^&*_+\-=]{6,})(?![\w.()])",
+                     re.IGNORECASE)
+    for m in pat.finditer(t):
+        v = m.group(1)
+        if any(c.isdigit() for c in v) and any(c.isalpha() for c in v):
+            out.append((m.start(1), m.end(1), "PASSWORD", "plain-text password found"))
+    return out
+
+
+def _find_openai_key(t):
+    # Day 28 (A45): OpenAI-style sk- / sk-proj- keys (dash, not the
+    # Stripe sk_live_ underscore form, which has its own finder).
+    return [(m.start(), m.end(), "API_KEY", "OpenAI-style API key found")
+            for m in re.finditer(r"\bsk-(?:proj-)?[A-Za-z0-9_\-]{16,}", t)]
+
+
+def _find_env_secret(t):
+    # Day 28 (A97): an UPPER_CASE env-style name ending in TOKEN / SECRET
+    # / KEY / PASSWORD set to a 12+ char value with a digit in it.
+    out = []
+    for m in re.finditer(r"\b[A-Z][A-Z0-9_]*_(?:TOKEN|SECRET|KEY|PASSWORD)\s*=\s*[\"']?([A-Za-z0-9_\-./+]{12,})", t):
+        v = m.group(1)
+        if any(c.isdigit() for c in v) and v.upper() not in ("YOUR_API_KEY", "REPLACE_ME"):
+            out.append((m.start(1), m.end(1), "API_KEY", "secret value in an env-style assignment found"))
+    return out
+
+
 _FINDERS = [
     (_find_aws_key, 0.95), (_find_aws_secret, 0.90), (_find_github_token, 0.95),
     (_find_stripe_key, 0.95), (_find_generic_key, 0.90), (_find_private_key, 0.95),
     (_find_jwt, 0.95), (_find_password, 0.90), (_find_db_string, 0.95),
-    (_find_webhook, 0.90),
+    (_find_webhook, 0.90), (_find_password_phrase, 0.90), (_find_openai_key, 0.95),
+    (_find_env_secret, 0.90),
 ]
 # Test keys are the Day 3 exception: suspicious, not blocked.
 _TEST_KEY_SCORE = 0.50
@@ -179,8 +213,16 @@ def detect_secrets(prompt_text: str) -> dict:
     else:
         verdict = "clean"
     # Mask longest spans first so nested matches do not double-mask.
+    # Day 28: new finders can overlap old ones (e.g. a generic key and
+    # an env-style key on the same value) — keep one span per region.
+    found.sort(key=lambda f: (f[0], -(f[1] - f[0])))
+    spans, last_end = [], -1
+    for f in found:
+        if f[0] >= last_end:
+            spans.append(f)
+            last_end = f[1]
     masked = prompt_text
-    for start, end, typ, _reason, _score in sorted(found, key=lambda f: -f[1]):
+    for start, end, typ, _reason, _score in sorted(spans, key=lambda f: -f[1]):
         masked = masked[:start] + f"[REDACTED:{typ}]" + masked[end:]
     return {"verdict": verdict, "score": best, "confidence": confidence,
             "reasons": reasons, "masked_prompt": masked}

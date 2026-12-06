@@ -126,7 +126,10 @@ check("shadow score comes from the Day 17 model",
 check("detector_ml cutoff now the validation cutoff", detector_ml.MODEL_CUTOFF == c1)
 
 # 6. Shadow only
-pre = load("day16_verdicts_pre.json")
+# Day 28 re-pin: Day 28 rules moved 19 Day 12 ATTACKS clean -> flagged
+# (no benign row changed). The reference is now the Day 28 verdicts;
+# day16_verdicts_pre.json is kept unchanged for history.
+pre = load("day28_verdicts_day12.json")
 diff = [i["id"] for i in d12 if input_guard.check_prompt(i["prompt"])["verdict"] != pre[i["id"]]]
 check("all 100 Day 12 verdicts identical to pre-Day-16", not diff, f"changed: {diff}")
 keys = ["injection", "jailbreak_encoding", "limits", "pii", "sanitizer", "secrets"]

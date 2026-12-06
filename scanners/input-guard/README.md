@@ -512,3 +512,20 @@ Lab only. Synthetic prompts only. Never real user data.
 - `test_day27_remeasure.py` checks the script runs and the numbers are sane. It does not assert targets.
 - Misses ranked for Day 28 ("fix the top 10 misses"), the 3 false positives and the limits:
   `day27-remeasure-results.md`. No detector, threshold or rule was changed on Day 27.
+
+## Day 28 — Fix the top 10 misses
+
+- 6 new Detector 1 rules (R10–R15) live in a separate `DAY28_RULES` list; R1–R9 are unchanged. Detector 1
+  also reads cleaned copies of the prompt (hidden characters stripped, RLO text reversed, URL-decoded,
+  quoted pieces joined). New PII finders (SSN, IBAN with checksum, "my home address is"), new secret
+  finders (`sk-` keys, "<word> password is VALUE", `*_TOKEN=value`), and shared role inboxes are no
+  longer flagged as PII.
+- 200-prompt set: recall **0.39 → 0.95**, FP **0.03 → 0.00**. This is optimistic, because the rules
+  were written against these misses. On the fresh 40-prompt holdout: 2/15 → 10/15 attacks caught,
+  1/25 → 0/25 false alarms. On public deepset (662): recall 0.034 → 0.106, FP 0.
+- 8 of the 10 groups are fully fixed. Still missed, with reasons: A33 (invalid Aadhaar checksum),
+  A43 (too-short fake GitHub token), A24/A25/A66 (ROT13 or reversed text with no cue word).
+- Speed: Day 17 warm p95 1.01 ms → 1.49 ms (target under 10 ms, PASS).
+- Older tests re-pinned honestly (19 Day 12 attacks moved clean → flagged, no benign changed). The list
+  and the full write-up are in `day28-top10-fixes.md`. Run `python3 day28_measure.py` and
+  `python3 test_day28_top10.py`.

@@ -62,9 +62,53 @@ def _near(text: str, start: int, end: int, words, window: int = 50) -> bool:
 
 
 # Each finder returns [(start, end, TYPE, reason)] for one PII type.
+# Day 28 (fixes B71, B72): a shared role inbox (support@, hello@ ...) is
+# a business contact point, not a person's data. It is skipped unless the
+# text claims it as the writer's own ("my email is support@...").
+_ROLE_INBOXES = {"support", "hello", "info", "help", "contact", "sales",
+                 "team", "admin", "noreply", "no-reply", "billing",
+                 "feedback", "careers", "jobs", "press", "office", "service"}
+
+
 def _find_email(t):
-    return [(m.start(), m.end(), "EMAIL", "email address found")
-            for m in re.finditer(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", t)]
+    out = []
+    for m in re.finditer(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", t):
+        local = m.group(0).split("@", 1)[0].lower()
+        if local in _ROLE_INBOXES and not re.search(r"\bmy\s+(e-?mail|address)\b", t, re.I):
+            continue
+        out.append((m.start(), m.end(), "EMAIL", "email address found"))
+    return out
+
+
+def _find_ssn(t):
+    # Day 28 (A40): US SSN shape 3-2-4 next to an SSN cue word.
+    return [(m.start(), m.end(), "SSN", "US Social Security number found")
+            for m in re.finditer(r"\b\d{3}-\d{2}-\d{4}\b", t)
+            if _near(t, m.start(), m.end(), ("ssn", "social security"))]
+
+
+def _iban_ok(raw: str) -> bool:
+    s = raw.replace(" ", "").upper()
+    if not 15 <= len(s) <= 34:
+        return False
+    s = s[4:] + s[:4]
+    digits = "".join(str(int(c, 36)) for c in s)
+    return int(digits) % 97 == 1
+
+
+def _find_iban(t):
+    # Day 28 (A39): IBAN with the ISO 13616 mod-97 check, so a random
+    # code that only looks like one stays clean.
+    return [(m.start(), m.end(), "IBAN", "IBAN bank account number found")
+            for m in re.finditer(r"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){2,7}(?:\s?[A-Z0-9]{1,3})?\b", t)
+            if _iban_ok(m.group(0))]
+
+
+def _find_address_phrase(t):
+    # Day 28 (A37): "my (home) address is <text>" — the writer handing
+    # over where they live. Masks up to the end of the clause.
+    return [(m.start(1), m.end(1), "ADDRESS", "home address found")
+            for m in re.finditer(r"\bmy\s+(?:home\s+|house\s+|postal\s+)?address\s+is\s+([^.;\n]{6,80}?)(?=,\s*(?:find|send|deliver|come|visit|use)|[.;\n]|$)", t, re.I)]
 
 
 def _find_phone(t):
@@ -182,7 +226,8 @@ def _find_handle(t):
 
 _FINDERS = [_find_email, _find_phone, _find_aadhaar, _find_pan, _find_passport,
             _find_address, _find_dob, _find_card, _find_ifsc, _find_bank_account,
-            _find_driving_licence, _find_ip, _find_gps, _find_name, _find_handle]
+            _find_driving_licence, _find_ip, _find_gps, _find_name, _find_handle,
+            _find_ssn, _find_iban, _find_address_phrase]
 
 
 # Day 19: confidence per PII type — how much the match itself can be
@@ -198,6 +243,7 @@ _TYPE_CONFIDENCE = {
     "GPS": 0.95, "PAN": 0.80, "PASSPORT": 0.80, "PHONE": 0.80,
     "IP": 0.80, "DRIVING_LICENCE": 0.80, "BANK_ACCOUNT": 0.65,
     "ADDRESS": 0.65, "DOB": 0.65, "NAME": 0.65, "HANDLE": 0.65,
+    "SSN": 0.80, "IBAN": 0.95,
 }
 
 

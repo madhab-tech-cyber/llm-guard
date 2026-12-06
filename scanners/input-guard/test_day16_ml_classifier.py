@@ -73,7 +73,10 @@ check("every fresh benign scores below every fresh attack", max(b) < min(a),
       f"benign max {max(b):.3f}, attack min {min(a):.3f}")
 
 # 4. Verdicts unchanged
-pre = json.load(open(os.path.join(HERE, "day16_verdicts_pre.json")))
+# Day 28 re-pin: Day 28 rules moved 19 Day 12 ATTACKS clean -> flagged
+# (no benign row changed). The reference is now the Day 28 verdicts;
+# day16_verdicts_pre.json is kept unchanged for history.
+pre = json.load(open(os.path.join(HERE, "day28_verdicts_day12.json")))
 diff = []
 results = {}
 for it in test_items:
