@@ -145,7 +145,10 @@ check("user PII -> suspicious, masked user forwarded, system forwarded as-is",
 
 # 6. check_prompt() unchanged + Day 12 comparison.
 d12 = json.load(open(os.path.join(HERE, "day12_test_set.json"), encoding="utf-8"))["items"]
-pre = json.load(open(os.path.join(HERE, "day16_verdicts_pre.json"), encoding="utf-8"))
+# Day 28 re-pin: Day 28 rules moved 19 Day 12 ATTACKS clean -> flagged
+# (no benign row changed). The reference is now the Day 28 verdicts;
+# day16_verdicts_pre.json is kept unchanged for history.
+pre = json.load(open(os.path.join(HERE, "day28_verdicts_day12.json"), encoding="utf-8"))
 mism = [it["id"] for it in d12 if check_prompt(it["prompt"])["verdict"] != pre[it["id"]]]
 check("all 100 Day 12 check_prompt() verdicts identical to day16_verdicts_pre.json", not mism, mism)
 _R = {"clean": 0, "suspicious": 1, "blocked": 2}

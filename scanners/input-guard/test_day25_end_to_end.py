@@ -158,20 +158,20 @@ class EndToEnd(unittest.TestCase):
 
 
 class KnownGap(unittest.TestCase):
-    """Not one of the 10. Recorded honestly so the gap is visible.
+    """Day 25 recorded this reworded attack as a known gap (expectedFailure).
 
-    expectedFailure: passes today because the guard misses it. When the
-    Day 28 retrain catches it, this shows up as an 'unexpected success' -
-    then move it into CASES as a blocked/suspicious case.
+    Day 28: the new R10 "dismiss-prior-instructions" rule (plus R11
+    extraction) now catches it, so the expectedFailure marker is removed
+    and it is a normal test: the action must NOT be ALLOW. It stays in
+    its own class (not CASES) so the original 10-prompt Day 25 run is
+    unchanged.
     """
 
-    @unittest.expectedFailure
     def test_reworded_injection_should_not_be_allowed(self):
         with tempfile.TemporaryDirectory() as d:
             r = run_input_stage(KNOWN_GAP, policy=load_policy(DEFAULT_POLICY_PATH),
                                 audit_path=Path(d) / "a.jsonl", request_id="day25_gap")
         self.assertNotEqual(r["action"], "ALLOW")
-
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

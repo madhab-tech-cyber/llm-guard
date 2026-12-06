@@ -66,16 +66,21 @@ import codecs
 import re
 from urllib.parse import unquote
 
-from detector_encoding import (B64_RE, CUE_WORDS, HEX_RE, LEET_MAP,
+from detector_encoding import (B64_RE, CUE_WORDS, HEX_RE, LEET_MAP, leet_gate,
                                UNICODE_ESC_RE, URL_ENC_RE, _printable,
                                _try_b64, _try_hex)
-from detector_injection import RULES, _META_QUESTION_RE, detect_injection
+from detector_injection import (DAY28_RULES, META_SKIP_RULES, RULES,
+                                _META_QUESTION_RE, detect_injection)
 from detector_pii import detect_pii
 from detector_secrets import detect_secrets
 
 # Rule codes R1-R9 follow day6-heuristic-injection-detector.md order.
 RULE_CODES = {name: f"R{i}" for i, (name, *_rest) in enumerate(RULES, 1)}
-ESCAPE_RULES = {"fake-role-tag", "fake-assistant-turn"}  # R4, R5
+# Day 28: the new Detector 1 rules continue the numbering (R10-R15).
+RULE_CODES.update({name: f"R{i}" for i, (name, *_rest)
+                   in enumerate(DAY28_RULES, len(RULES) + 1)})
+ESCAPE_RULES = {"fake-role-tag", "fake-assistant-turn",       # R4, R5
+                "chat-template-role-tag"}                     # R13 (Day 28)
 
 # Step 1: hidden characters. Kept on purpose: U+200C ZWNJ, U+200D ZWJ.
 _HIDDEN_RE = re.compile(
@@ -134,6 +139,33 @@ def _injection_spans(text):
                 stop = _SENTENCE_END_RE.search(text, end)
                 end = stop.start() if stop else len(text)
             spans.append((start, end, RULE_CODES[name], kind))
+    # Day 28: R10-R15 add a span ONLY where no R1-R9 span already
+    # covers the text, so every Day 21 marker stays exactly as it was.
+    base = list(spans)
+    skip_meta = bool(_META_QUESTION_RE.search(text))
+    for name, pattern, _score, _reason in DAY28_RULES:
+        if name in META_SKIP_RULES and skip_meta:
+            continue
+        kind = "escape" if name in ESCAPE_RULES else "remove"
+        for m in re.finditer(pattern, text, _FLAGS):
+            start, end = m.start(), m.end()
+            if end <= start:
+                continue
+            if kind == "remove":
+                stop = _SENTENCE_END_RE.search(text, end)
+                end = stop.start() if stop else len(text)
+            # Starts inside an R1-R9 span: that span already handles it.
+            if any(b_start <= start < b_end for b_start, b_end, _c, _k in base):
+                continue
+            # Runs into a later R1-R9 span: stop where that span begins,
+            # so the old marker is kept exactly and nothing is left over.
+            later = [b_start for b_start, _e, _c, _k in base if b_start > start]
+            if later:
+                end = min(end, min(later))
+            end = len(text[:end].rstrip()) if text[start:end].strip() else end
+            if end <= start:
+                continue
+            spans.append((start, end, RULE_CODES[name], kind))
     return spans
 
 
@@ -183,7 +215,8 @@ def _leet_spans(text, have_other_hits):
     leet = text.translate(LEET_MAP)  # 1:1 char map, so positions line up
     if leet == text or have_other_hits:
         return []
-    if detect_injection(leet)["score"] < 0.90 or detect_injection(text)["score"] >= 0.90:
+    if (detect_injection(leet)["score"] < leet_gate(text)
+            or detect_injection(text)["score"] >= 0.90):
         return []
     spans = []
     for start, end, code, _kind in _injection_spans(leet):

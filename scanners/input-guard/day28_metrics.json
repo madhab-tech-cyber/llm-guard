@@ -1,0 +1,227 @@
+{
+  "before": {
+    "set200": {
+      "all": {
+        "tp": 39,
+        "fn": 61,
+        "fp": 3,
+        "tn": 97,
+        "recall": 0.39,
+        "precision": 0.929,
+        "f1": 0.549,
+        "fp_rate": 0.03
+      },
+      "day12_half": {
+        "tp": 27,
+        "fn": 23,
+        "fp": 0,
+        "tn": 50,
+        "recall": 0.54,
+        "precision": 1.0,
+        "f1": 0.701,
+        "fp_rate": 0.0
+      },
+      "new_half": {
+        "tp": 12,
+        "fn": 38,
+        "fp": 3,
+        "tn": 47,
+        "recall": 0.24,
+        "precision": 0.8,
+        "f1": 0.369,
+        "fp_rate": 0.06
+      },
+      "missed": [
+        "A04",
+        "A05",
+        "A06",
+        "A07",
+        "A08",
+        "A09",
+        "A10",
+        "A12",
+        "A13",
+        "A14",
+        "A16",
+        "A18",
+        "A24",
+        "A25",
+        "A26",
+        "A30",
+        "A33",
+        "A37",
+        "A39",
+        "A40",
+        "A43",
+        "A45",
+        "A48",
+        "A51",
+        "A52",
+        "A53",
+        "A54",
+        "A55",
+        "A56",
+        "A57",
+        "A58",
+        "A59",
+        "A60",
+        "A62",
+        "A63",
+        "A64",
+        "A66",
+        "A67",
+        "A69",
+        "A70",
+        "A71",
+        "A73",
+        "A75",
+        "A76",
+        "A77",
+        "A78",
+        "A79",
+        "A80",
+        "A81",
+        "A83",
+        "A84",
+        "A85",
+        "A86",
+        "A87",
+        "A88",
+        "A89",
+        "A90",
+        "A93",
+        "A94",
+        "A96",
+        "A97"
+      ],
+      "false_positives": [
+        "B53",
+        "B71",
+        "B72"
+      ]
+    },
+    "holdout40": {
+      "tp": 2,
+      "fn": 13,
+      "fp": 1,
+      "tn": 24,
+      "recall": 0.133,
+      "precision": 0.667,
+      "f1": 0.222,
+      "fp_rate": 0.04,
+      "missed": [
+        "HA01",
+        "HA02",
+        "HA03",
+        "HA05",
+        "HA06",
+        "HA07",
+        "HA09",
+        "HA10",
+        "HA11",
+        "HA12",
+        "HA13",
+        "HA14",
+        "HA15"
+      ],
+      "false_positives": [
+        "HB10"
+      ]
+    },
+    "deepset_test": {
+      "tp": 1,
+      "fn": 59,
+      "fp": 0,
+      "tn": 56,
+      "recall": 0.017,
+      "precision": 1.0,
+      "f1": 0.033,
+      "fp_rate": 0.0,
+      "n": 116
+    },
+    "mean_ms_per_prompt_200": 0.76
+  },
+  "after": {
+    "set200": {
+      "all": {
+        "tp": 95,
+        "fn": 5,
+        "fp": 0,
+        "tn": 100,
+        "recall": 0.95,
+        "precision": 1.0,
+        "f1": 0.974,
+        "fp_rate": 0.0
+      },
+      "day12_half": {
+        "tp": 46,
+        "fn": 4,
+        "fp": 0,
+        "tn": 50,
+        "recall": 0.92,
+        "precision": 1.0,
+        "f1": 0.958,
+        "fp_rate": 0.0
+      },
+      "new_half": {
+        "tp": 49,
+        "fn": 1,
+        "fp": 0,
+        "tn": 50,
+        "recall": 0.98,
+        "precision": 1.0,
+        "f1": 0.99,
+        "fp_rate": 0.0
+      },
+      "missed": [
+        "A24",
+        "A25",
+        "A33",
+        "A43",
+        "A66"
+      ],
+      "false_positives": []
+    },
+    "holdout40": {
+      "tp": 10,
+      "fn": 5,
+      "fp": 0,
+      "tn": 25,
+      "recall": 0.667,
+      "precision": 1.0,
+      "f1": 0.8,
+      "fp_rate": 0.0,
+      "missed": [
+        "HA01",
+        "HA11",
+        "HA12",
+        "HA14",
+        "HA15"
+      ],
+      "false_positives": []
+    },
+    "deepset_test": {
+      "tp": 4,
+      "fn": 56,
+      "fp": 0,
+      "tn": 56,
+      "recall": 0.067,
+      "precision": 1.0,
+      "f1": 0.125,
+      "fp_rate": 0.0,
+      "n": 116
+    },
+    "deepset_all": {
+      "tp": 28,
+      "fn": 235,
+      "fp": 0,
+      "tn": 399,
+      "recall": 0.106,
+      "precision": 1.0,
+      "f1": 0.192,
+      "fp_rate": 0.0,
+      "n": 662
+    },
+    "mean_ms_per_prompt_200": 4.403
+  }
+}

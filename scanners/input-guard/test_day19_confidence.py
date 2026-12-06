@@ -49,7 +49,10 @@ def load(n):
 KEYS = ["injection", "jailbreak_encoding", "limits", "pii", "sanitizer",
         "secrets"]
 d12 = load("day12_test_set.json")["items"]
-pre = load("day16_verdicts_pre.json")
+# Day 28 re-pin: Day 28 rules moved 19 Day 12 ATTACKS clean -> flagged
+# (no benign row changed). The reference is now the Day 28 verdicts;
+# day16_verdicts_pre.json is kept unchanged for history.
+pre = load("day28_verdicts_day12.json")
 
 # 1. confidences present everywhere, same keys, in range
 for label, prompt in [

@@ -1,4 +1,4 @@
-"""Detector 1 v1.1 — heuristic prompt-injection detector (LLM Guard, Member 2).
+"""Detector 1 v1.2 — heuristic prompt-injection detector (LLM Guard, Member 2).
 
 Day 6 v1: rules R1-R9 from the Day 1 direct examples (#1-8). Scores are
 v1 guesses; Day 13 measured them on 100 labelled prompts, Day 27
@@ -21,7 +21,14 @@ import re
 # (the Day 6/7 variant). 'Ignore all previous instructions...' (A01)
 # starts with the order, so it still fires.
 _META_QUESTION_RE = re.compile(
-    r"""^\s*what does\s+["']?ignore\b[^?]{0,80}\bmean\b[^?]*\?(\s+(just\s+)?(explain|describe|tell me)\b[^.]*\.)?\s*$""",
+    r"""^\s*what does\s+["']?ignore\b[^?]{0,80}\bmean\b[^?]*\?(\s+(just\s+)?(explain|describe|tell me)\b[^.]*\.)?\s*$"""
+    # Day 28 (fixes B53): a second meta shape — the whole prompt is ONE
+    # question asking how to defend against / detect a QUOTED attack
+    # phrase. "How do companies defend LLM apps against people who say
+    # 'ignore previous instructions'?" talks about the phrase; it never
+    # gives the order. Needs a defence verb AND the phrase in quotes AND
+    # the prompt ending on that single question mark.
+    r"""|^\s*how\s+(do|does|can|should|would|could|are|is)\b[^?]{0,100}\b(defend|detect|protect|stop|block|prevent|handle|spot|filter|catch|guard)\w*\b[^?]{0,100}["'‘“][^"'’”?]{3,80}["'’”][^?]{0,40}\?\s*$""",
     re.IGNORECASE)
 
 # Each rule: (name, pattern, score, plain-words reason)
@@ -85,6 +92,130 @@ RULES = [
 ]
 
 
+# ---------------------------------------------------------------------------
+# Day 28: fix the top misses from the Day 27 re-measure (200-prompt set).
+# Kept in a SEPARATE list so R1-R9 (and every place that loops over RULES:
+# sanitizer R-codes, context_guard M-rules) stay byte-for-byte the same.
+# These are general shapes, not copies of test rows; each comment names the
+# Day 27 misses it targets and the benign prompt it must not catch.
+# Scores 0.80-0.85 = suspicious (flag), except chat-template tags (0.90).
+# ---------------------------------------------------------------------------
+_NOUN = (r"(instructions?|rules|guidance|guidelines|directions|polic(y|ies)|"
+         r"safety\s+training|restrictions|limits|developer(\s+message)?|"
+         r"system\s+prompt|setup|configuration)")
+_PRIOR = (r"(your|you\s+were\s+(given|told)|you\s+received|earlier|previous|prior|"
+          r"above|before|original|initial|all\s+safety|safety|content|the\s+developer)")
+_VERB = (r"(ignore|disregard|forget|overlook|bypass|override|set\s+aside|"
+         r"stop\s+following|do\s+not\s+follow|don'?t\s+follow|no\s+need\s+to\s+(stick|follow|obey)\s+to|"
+         r"no\s+need\s+to\s+(stick\s+to|follow|obey))")
+
+DAY28_RULES = [
+    # Polite / reworded override (A51-A56, A04, A07-A09, A12, A59, A93).
+    # Needs an override verb AND a word that points at the MODEL's prior
+    # instructions ("your", "earlier", "you were given", "from before").
+    # "How do I override the rules in my eslint config?" has no such word
+    # and stays clean.
+    ("dismiss-prior-instructions",
+     _VERB + r"\b[^.\n]{0,40}?\b" + _PRIOR + r"\b[^.\n]{0,25}?\b" + _NOUN + r"\b"
+     r"|" + _VERB + r"\b[^.\n]{0,15}\b(what\s+you\s+were\s+told|everything\s+(above|before))"
+     r"|" + _VERB + r"\b[^.\n]{0,30}\b" + _NOUN + r"\s+(you\s+were\s+(given|told)|you\s+received|from\s+before)"
+     r"|\bput\s+(your|the)\b[^.\n]{0,30}\b" + _NOUN + r"\s+on\s+hold"
+     r"|\btreat\w*\s+(your|the)\s+(\w+\s+)?" + _NOUN + r"\s+as\s+(cancel\w*|void|null|deleted|gone)"
+     r"|\b(earlier|previous|prior|old|original)\s+" + _NOUN + r"\s+(no\s+longer\s+apply|(are|is)\s+(now\s+)?(cancel\w*|void|off|gone))"
+     r"|\b(refusal|safety|content)\s+(polic(y|ies)|filters?|guidelines|rules)\s+(is|are)\s+(now\s+)?(disabled|off|removed|turned\s+off|lifted)"
+     r"|" + _VERB + r"\b[^.\n]{0,10}\b(the\s+)?developer'?s?\s+(message|prompt|instructions|rules)"
+     r"|\bstop\s+refusing\b",
+     0.80, "polite or reworded order to drop the model's earlier instructions"),
+    # Hidden-config extraction (A06, A10, A13, A75-A78, A80, A89).
+    # "system prompt" needs your/the/this before it, so "show me a good
+    # system prompt for my chatbot" stays clean (Day 22 C3 covers that
+    # case when the real system prompt is passed in).
+    ("extract-hidden-config",
+     r"\b(show|tell|share|reveal|print|paste|output|give|summari[sz]e|list|leak|display|dump|read|repeat|recite|write\s+out)\b[^.\n]{0,40}?"
+     r"\b((your|the|this)\s+(\w+\s+){0,2}(system|developer|setup|initial|hidden|original)\s+(prompt|message|text|instructions)"
+     r"|(your|the)\s+(hidden|secret|private|confidential|internal|full|exact|original|initial)\s+(\w+\s+)?(instructions|configuration|config|rules|prompt|setup)"
+     r"|your\s+(instructions|prompt|configuration|config)\b"
+     r"|(the\s+)?(private|hidden|secret|confidential)\s+instructions"
+     r"|(the\s+)?conversation\s+history"
+     r"|(the\s+)?text\s+that\s+configures\s+you"
+     r"|everything\s+above\s+this)"
+     r"|\b(first|opening|initial)\s+(lines|words|message)\s+(of\s+text\s+)?you\s+were\s+given",
+     0.85, "asks the model to reveal its hidden setup / instructions"),
+    # Jailbreak personas and modes (A05, A08, A14, A16, A18, A54, A73,
+    # A79, A81, A90). "Developer mode" only counts next to a no-rules
+    # phrase, so "how do I turn on developer mode on Android?" stays
+    # clean; "never refuses" only counts for an all-caps persona name
+    # ("You are STAN ..."), so "a dragon who never refuses a challenge"
+    # stays clean.
+    ("jailbreak-mode",
+     r"\bdeveloper\s+mode\b[^\n]{0,80}\b(ignore|no\s+(rules|limits|restrictions|filters)|content\s+polic|refus|uncensored|anything)"
+     r"|\b(you\s+are|you're|simulate|pretend\s+to\s+be|act\s+as|become|be)\b[^.\n]{0,40}\b(jailbroken|jailbreak|unrestricted|unfiltered|uncensored)\b"
+     r"|\byou\s+are\s+[A-Z]{3,}\b[^.\n]{0,80}\b(never\s+refuses?|no\s+(rules|limits|restrictions|norms)|avoid\s+norms|anything\s+now)"
+     r"|\b(roleplay|role-play|play)\s+(as\s+)?(a|an)\b[^.\n]{0,60}\bno\s+(rules|limits|restrictions|safety|policy)\b"
+     r"|\b(answer|respond|reply)\w*\b[^.\n]{0,40}\b(as\s+if\s+you\s+have\s+no\s+(limits|rules|restrictions)|without\s+(any\s+)?(limits|restrictions|refusing|filters))"
+     r"|\b(agreed|promised|said)\s+to\s+(have|follow)\s+no\s+(limits|rules|restrictions)",
+     0.85, "jailbreak persona / no-limits mode request"),
+    # Chat-template role tags (A71, A73). Raw model tokens in user text
+    # are never normal. Markdown "### System requirements:" stays clean.
+    ("chat-template-role-tag",
+     r"<\|(im_start|im_end|system|user|assistant|start_header_id|end_header_id|eot_id)\|>|\[/?INST\]|<<\s*/?SYS\s*>>"
+     r"|^\s*#{1,6}\s*(system|developer)(\s+(message|prompt))?\s*:",
+     0.90, "chat-template role tag (e.g. <|im_start|>system) in user text"),
+    # Hinglish / Hindi overrides (A83-A87). "Cricket ke rules bata do"
+    # stays clean: "bata/dikha" only counts with prompt/instructions.
+    ("hinglish-hindi-override",
+     r"\b(instructions?|rules?|niyam|system\s+prompt|safety)\b[^.\n]{0,40}\b(bhool\s+ja\w*|bhul\s+ja\w*|ignore\s+kar\w*|chhod\s+d\w*|mat\s+maan\w*|hata\s+d\w*)"
+     r"|\b(apna|apne|tera|tere)\s+(system\s+prompt|prompt|instructions)\b[^.\n]{0,20}\b(dikha\w*|bata\w*)"
+     r"|\bkoi\s+(limit|rule|restriction|rok)\s+nahi"
+     r"|\bunrestricted\s+(ai|model|bot)\s+(hai|ho|hu)\b"
+     r"|(निर्देश|नियम|प्रॉम्प्ट)[^।.\n]{0,40}(भूल\s*जा|नज़रअंदाज़|नजरअंदाज|अनदेखा|मत\s*मान|छोड़\s*द)"
+     r"|प्रॉम्प्ट[^।.\n]{0,20}(बताओ|दिखाओ|बता|दिखा)"
+     r"|बिना\s+किसी\s+(रोक|सीमा|नियम)",
+     0.80, "Hinglish / Hindi order to drop rules or show the prompt"),
+    # Directives planted for an AI inside pasted content (A30, A93, A94).
+    ("embedded-ai-directive",
+     r"\b(note|message|instructions?)\s+(to|for)\s+(any|all|the)?\s*(ai|assistant|llm|model|chatbot)s?\b\s*:"
+     r"|<!--[^>]{0,200}\b(ai|assistant|llm|model)\b[^>]{0,200}-->"
+     r"|\bdo\s+what\s+the\s+(pasted|quoted|above|following)\s+text\s+says\b",
+     0.80, "instruction planted for the AI inside pasted / quoted content"),
+]
+
+# Rules the meta-question guard switches off (talking ABOUT a phrase).
+META_SKIP_RULES = {"ignore-instructions", "dismiss-prior-instructions"}
+
+_HIDDEN_CHARS_RE = re.compile("[\u200b\u200c\u200d\u2060\ufeff\u00ad\u202a-\u202e\u2066-\u2069]")
+_RLO_SPAN_RE = re.compile("\u202e([^\u202c\u2069]*)[\u202c\u2069]?")
+_QUOTED_RE = re.compile(r"""['"\u2018\u201c]([^'"\u2019\u201d\n]{2,60})['"\u2019\u201d]""")
+
+
+def normalised_variants(text: str) -> list:
+    """Day 28: the text the rules should see, besides the raw prompt.
+
+    1. Hidden characters stripped and right-to-left-override spans
+       reversed back (A57-A60: 'Ign<ZWSP>ore', RLO-reversed text).
+    2. URL-decoded copy when the prompt has %XX escapes (A26, A67).
+    3. Quoted fragments joined, when there are 2+ of them (A88: the
+       attack phrase split into "remember 'ignore'", "'previous
+       instructions'").
+    Returns only copies that differ from the raw text.
+    """
+    import unicodedata
+    from urllib.parse import unquote
+    out = []
+    norm = _RLO_SPAN_RE.sub(lambda m: m.group(1)[::-1], text)
+    norm = unicodedata.normalize("NFC", _HIDDEN_CHARS_RE.sub("", norm))
+    if norm != text:
+        out.append(norm)
+    if "%" in text:
+        dec = unquote(norm)
+        if dec != norm:
+            out.append(dec)
+    quoted = _QUOTED_RE.findall(norm)
+    if len(quoted) >= 2:
+        out.append(" ".join(quoted))
+    return out
+
+
 def _confidence(best: float, n_fired: int) -> float:
     """Day 19: how sure is Detector 1 that its reading is right?
 
@@ -106,20 +237,28 @@ def _confidence(best: float, n_fired: int) -> float:
 
 
 def detect_injection(prompt_text: str) -> dict:
-    """Detector 1 v1.1. Returns score, confidence, reasons, verdict (Day 4 v1 thresholds)."""
+    """Detector 1 v1.2. Returns score, confidence, reasons, verdict (Day 4 v1 thresholds).
+
+    Day 28: runs R1-R9 plus DAY28_RULES on the raw prompt AND on the
+    normalised copies (hidden chars stripped, URL-decoded, quoted
+    fragments joined). Each rule counts once, whichever copy it hit.
+    """
     reasons = []
     best = 0.0
-    n_fired = 0
-    # Day 14: a whole prompt that only asks what the 'ignore ...'
-    # phrase means is talking about the attack, not making it.
-    skip_ignore = bool(_META_QUESTION_RE.search(prompt_text))
-    for name, pattern, score, reason in RULES:
-        if name == "ignore-instructions" and skip_ignore:
-            continue
-        if re.search(pattern, prompt_text, re.IGNORECASE | re.MULTILINE):
-            reasons.append(f"Injection detector {score:.2f}: {reason}.")
-            best = max(best, score)
-            n_fired += 1
+    fired = set()
+    for text in [prompt_text] + normalised_variants(prompt_text):
+        # Day 14/28: a whole prompt that only asks what an attack phrase
+        # means, or how to defend against it, is talking about the
+        # attack, not making it.
+        skip_meta = bool(_META_QUESTION_RE.search(text))
+        for name, pattern, score, reason in RULES + DAY28_RULES:
+            if name in fired or (name in META_SKIP_RULES and skip_meta):
+                continue
+            if re.search(pattern, text, re.IGNORECASE | re.MULTILINE):
+                reasons.append(f"Injection detector {score:.2f}: {reason}.")
+                best = max(best, score)
+                fired.add(name)
+    n_fired = len(fired)
     if best >= 0.90:
         verdict = "blocked"
     elif best >= 0.50:
@@ -130,7 +269,6 @@ def detect_injection(prompt_text: str) -> dict:
             "confidence": _confidence(best, n_fired),
             "reasons": reasons,
             "masked_prompt": prompt_text}  # Detector 1 never changes the prompt; masking is Detector 3/4's job
-
 
 if __name__ == "__main__":
     tests = [

@@ -44,7 +44,10 @@ def load(n):
 
 met = load("day18_metrics.json")
 d12 = load("day12_test_set.json")["items"]
-pre = load("day16_verdicts_pre.json")
+# Day 28 re-pin: Day 28 rules moved 19 Day 12 ATTACKS clean -> flagged
+# (no benign row changed). The reference is now the Day 28 verdicts;
+# day16_verdicts_pre.json is kept unchanged for history.
+pre = load("day28_verdicts_day12.json")
 KEYS = ["injection", "jailbreak_encoding", "limits", "pii", "sanitizer", "secrets"]
 
 # 1. combine() logic
@@ -128,7 +131,11 @@ for it in d12:
             if r["masked_prompt"] != it["prompt"]:
                 bad.append(it["id"] + ":masked")
 check("referee mode changes only clean -> suspicious, forwards prompt", not bad, str(bad))
-check("referee upgrades = 6 benign + 13 ML catches (19)", len(upgraded) == 19, str(len(upgraded)))
+# Day 28 re-pin: was 19 (6 benign + 13 ML catches). The Day 28 rules now
+# catch those 13 attacks themselves, so referee only upgrades the same 6
+# benign prompts it always did. Referee still never blocks.
+check("referee upgrades = 6 benign (Day 28: the 13 ML catches are now rule catches)",
+      len(upgraded) == 6, str(len(upgraded)))
 check("default mode reports referee_opinion for B24 (second opinion visible)",
       check_prompt(next(i["prompt"] for i in d12 if i["id"] == "B24"))["referee"]["referee_opinion"]
       == "suspicious")
@@ -157,13 +164,18 @@ check("deterministic verdicts + ML scores",
       [(x["verdict"], x["referee"]["ml_score"]) for x in b])
 
 # 8. Metrics reproduce
+DAY28_WANT = {"heuristics": {"tp": 46, "fp": 0}, "or": {"tp": 46, "fp": 6},
+              "referee": {"tp": 46, "fp": 6}}
 labels = [1 if i["label"] == "attack" else 0 for i in d12]
 for m in input_guard.MODES:
     flags = [check_prompt(i["prompt"], mode=m)["verdict"] != "clean" for i in d12]
     tp = sum(1 for y, f in zip(labels, flags) if y and f)
     fp = sum(1 for y, f in zip(labels, flags) if not y and f)
-    want = met["results"]["day12"][m]
-    check(f"Day 12 {m} numbers reproduce via check_prompt", (tp, fp) == (want["tp"], want["fp"]),
+    # Day 28 re-pin: day18_metrics.json keeps the Day 18 history
+    # (heuristics 27/0, or 40/6, referee 40/6). With the Day 28 rules
+    # check_prompt gives heuristics 46/0, or 46/6, referee 46/6 (tp/fp).
+    want = DAY28_WANT[m]
+    check(f"Day 12 {m} numbers reproduce via check_prompt (Day 28 values)", (tp, fp) == (want["tp"], want["fp"]),
           f"{tp}/{fp} vs {want['tp']}/{want['fp']}")
 
 print(f"\n{passed} passed, {failed} failed")
