@@ -529,3 +529,19 @@ Lab only. Synthetic prompts only. Never real user data.
 - Older tests re-pinned honestly (19 Day 12 attacks moved clean → flagged, no benign changed). The list
   and the full write-up are in `day28-top10-fixes.md`. Run `python3 day28_measure.py` and
   `python3 test_day28_top10.py`.
+
+## Day 29 — Performance check (time every detector)
+
+- `day29_perf.py` times every detector on its own (limits, encoding, injection, PII, secrets,
+  sanitizer, ML shadow) and the full entry points (`check_prompt` in heuristics and referee mode,
+  `check_context`, `check_conversation` with 5 turns). 3 warm-up passes, then 5 timed passes.
+  Results go to `day29_metrics.json`.
+- "Normal prompt" = the 100 benign prompts of the Day 26 set. Target: under 50 ms. Rule used:
+  p95 AND max both under 50 ms. **Every detector and every entry point passes.**
+- Slowest single detector on normal prompts: sanitizer, p95 ~0.5 ms. Full `check_prompt` p95
+  ~1.6 ms, `check_conversation` p95 ~2.9 ms. Worst normal prompt anywhere: 5.2 ms.
+- Not judged, but recorded: one long 6,830-char, 99-line prompt takes 61–78 ms through the full
+  checks (encoding + sanitizer + injection each 14–21 ms on it). Prompts at the size limit are slower
+  than the 50 ms normal target; see `day29-performance-check.md`.
+- `test_day29_perf.py` re-times with 2 passes and checks everything stays under 50 ms on normal
+  prompts. No detector, rule or threshold was changed on Day 29.
