@@ -545,3 +545,20 @@ Lab only. Synthetic prompts only. Never real user data.
   than the 50 ms normal target; see `day29-performance-check.md`.
 - `test_day29_perf.py` re-times with 2 passes and checks everything stays under 50 ms on normal
   prompts. No detector, rule or threshold was changed on Day 29.
+
+## Day 30 — Team checkpoint (standalone + integrated, with metrics)
+
+- `day30_checkpoint_demo.py` shows Input Guard **standalone** (`check_prompt`, `check_context`,
+  `check_conversation` on synthetic prompts) and **integrated** with Member 4's Policy Engine through
+  `pipeline_adapter.run_input_stage()`. It checks the audit log holds no prompt text, re-measures the
+  metrics live and reads the Day 29 timings. `--json` writes `day30_checkpoint.json`.
+- "Integrated" means Input Guard + Member 4's `decide()` only. Member 1's pipeline does not exist yet.
+  Run it from `main`: on the `member2-input-guard` branch alone Member 4's code is missing, so every
+  request fails closed as `BLOCK` / `POLICY_ENGINE_ERROR`.
+- Numbers (HEURISTICS mode): 200-set recall 0.95, FP 0.00 (optimistic, tuned on it); fresh holdout
+  10/15 caught, 0/25 false alarms; deepset recall 0.106, FP 0. Through `decide()`: 5 attacks still end
+  as ALLOW (A24, A25, A33, A43, A66), 0 benign blocked or flagged. Speed: every check under 50 ms on
+  normal prompts.
+- Metrics acceptance is the team's call. Open questions and the feedback log are in
+  `day30-checkpoint.md`. Run `python3 test_day30_checkpoint.py`.
+- No detector, rule or threshold was changed on Day 30.
