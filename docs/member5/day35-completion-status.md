@@ -66,3 +66,6 @@ python member5_day35.py dashboard
 5. GitHub Actions must complete on the pushed branch before hosted CI can be reported as passed.
 
 All records are synthetic. Do not add real user prompts, generated responses, PII or secrets to the evaluation artifacts.
+
+
+**CI dependency correction:** The workflow installs the Policy Engine's declared PyYAML dependency before repository-wide unittest discovery. Hosted validation remains pending until a fresh workflow run completes.
