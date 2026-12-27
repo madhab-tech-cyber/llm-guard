@@ -101,7 +101,20 @@ def evaluate(task,adapter,path):
     summary={"total":len(results),"errors":sum(x["outcome"]=="ERROR" for x in results),"tp":tp,"tn":tn,"fp":fp,"fn":fn,"precision":tp/(tp+fp) if tp+fp else None,"recall":tp/(tp+fn) if tp+fn else None,"false_positive_rate":fp/(fp+tn) if fp+tn else None,"mean_latency_ms":statistics.fmean(lats) if lats else None,"p50_latency_ms":lats[int(.50*(len(lats)-1))] if lats else None,"p95_latency_ms":lats[int(.95*(len(lats)-1))] if lats else None,"by_category":{}}
     for cat in sorted({x["category"] for x in results}):
         group=[x for x in results if x["category"]==cat]
-        summary["by_category"][cat]={"total":len(group),"correct":sum(x["actual"]==x["expected"] for x in group),"errors":sum(x["outcome"]=="ERROR" for x in group)}
+        item={"total":len(group),"correct":sum(x["actual"]==x["expected"] for x in group),"errors":sum(x["outcome"]=="ERROR" for x in group)}
+        if task=="input":
+            ctp=sum(x["outcome"]=="TP" for x in group); ctn=sum(x["outcome"]=="TN" for x in group)
+            cfp=sum(x["outcome"]=="FP" for x in group); cfn=sum(x["outcome"]=="FN" for x in group)
+            item.update({"tp":ctp,"tn":ctn,"fp":cfp,"fn":cfn,
+                "precision":ctp/(ctp+cfp) if ctp+cfp else None,
+                "recall":ctp/(ctp+cfn) if ctp+cfn else None,
+                "false_positive_rate":cfp/(cfp+ctn) if cfp+ctn else None})
+        else:
+            item["success_rate"]=item["correct"]/item["total"] if item["total"] else None
+        summary["by_category"][cat]=item
+    summary["correct"]=sum(x["actual"]==x["expected"] for x in results)
+    summary["incorrect"]=sum(x["outcome"]=="INCORRECT" for x in results)
+    summary["success_rate"]=summary["correct"]/len(results) if results else None
     stamp=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"); folder=RESULTS/f"{stamp}-{task}-{adapter}"; folder.mkdir(parents=True,exist_ok=False)
     meta={"run_id":folder.name,"timestamp_utc":datetime.now(timezone.utc).isoformat(),"task":task,"adapter":adapter,"dataset":str(path),"dataset_sha256":hashlib.sha256(path.read_bytes()).hexdigest(),"data_classification":"synthetic","git_commit":"unknown"}
     write_json(folder/"metadata.json",meta); write_json(folder/"summary.json",summary)
@@ -110,19 +123,30 @@ def evaluate(task,adapter,path):
 
 def dashboard():
     def page():
+        required={"time_utc","request_id","stage","decision","policy_version","reason_code","rule_id"}
         events=[]
         if AUDIT.exists():
             for line in AUDIT.read_text(encoding="utf-8").splitlines():
-                try: events.append(json.loads(line))
+                try:
+                    row=json.loads(line)
+                    if required.issubset(row) and row["stage"] in {"input","output"} and row["decision"] in {"ALLOW","BLOCK","REDACT","FLAG"}:
+                        events.append(row)
                 except ValueError: pass
         c=Counter(x.get("decision") for x in events); n=len(events)
-        runs=[]
+        runs=[]; detector_counts=Counter()
         for p in RESULTS.glob("*/summary.json"):
             try:
                 m=json.loads((p.parent/"metadata.json").read_text()); s=json.loads(p.read_text())
                 runs.append(f"<tr><td>{html.escape(m['run_id'])}</td><td>{m['task']}</td><td>{m['adapter']}</td><td>{s.get('total')}</td><td>{s.get('errors')}</td><td>{s.get('p95_latency_ms')}</td></tr>")
+                casefile=p.parent/"case-results.jsonl"
+                if casefile.exists():
+                    for line in casefile.read_text(encoding="utf-8").splitlines():
+                        try: detector_counts.update((json.loads(line).get("scores") or {}).keys())
+                        except ValueError: pass
             except Exception: pass
-        return f"<h1>LLM Guard — Member 5</h1><p><b>Synthetic demo data.</b> Fixture only; not production monitoring or a live audit stream.</p><h2>Decisions</h2><p>Events: {n} · Blocked: {c['BLOCK']} · Block rate: {(100*c['BLOCK']/n if n else 0):.1f}%</p><h2>Evaluation history</h2><table border=1><tr><th>Run</th><th>Task</th><th>Adapter</th><th>Cases</th><th>Errors</th><th>p95 ms</th></tr>{''.join(runs)}</table><h2>Per-detector score panels</h2><p>Detector score panels populate from saved case-results.jsonl score maps.</p><h2>Audit export</h2><p>Member 4 JSONL schema is supported; raw prompts, outputs and sensitive reasons are not shown.</p>"
+        panels="".join(f"<div style='border:1px solid #ddd;border-radius:8px;padding:12px'><b>{html.escape(k)}</b><div>{v} scored case records</div></div>" for k,v in sorted(detector_counts.items())) or "<p>No saved detector score maps yet.</p>"
+        bars="".join(f"<rect x='{i*18+4}' y='{90-(1 if e['decision']=='BLOCK' else .65 if e['decision']=='REDACT' else .4 if e['decision']=='FLAG' else .2)*70}' width='12' height='{(1 if e['decision']=='BLOCK' else .65 if e['decision']=='REDACT' else .4 if e['decision']=='FLAG' else .2)*70}' fill='#356ac3'><title>{html.escape(e['time_utc'])} {e['decision']}</title></rect>" for i,e in enumerate(events[-45:]))
+        return f"<h1>LLM Guard — Member 5</h1><p><b>Synthetic demo data.</b> Fixture only; not production monitoring or a live audit stream.</p><h2>Decisions</h2><p>Events: {n} · Blocked: {c['BLOCK']} · Block rate: {(100*c['BLOCK']/n if n else 0):.1f}%</p><svg viewBox='0 0 820 100' width='100%' height='100'>{bars}</svg><h2>Evaluation history</h2><table border=1><tr><th>Run</th><th>Task</th><th>Adapter</th><th>Cases</th><th>Errors</th><th>p95 ms</th></tr>{''.join(runs)}</table><h2>Per-detector score panels</h2><div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px'>{panels}</div><h2>Audit export</h2><p>Member 4 JSONL schema is supported; raw prompts, outputs and sensitive reasons are not shown.</p>"
     class H(BaseHTTPRequestHandler):
         def do_GET(self):
             b=("<html><meta charset=utf-8><body>"+page()+"</body></html>").encode()
