@@ -3,119 +3,131 @@
 **Project:** LLM Guard  
 **Owner:** Member 5 — Evaluation, Testing & Dashboard  
 **Branch:** `member5-eval-testing-dashboard`  
-**Status:** Working interface record — cross-member approval pending  
-**Scope:** Record the module interfaces visible in the reviewed member branches. This document does not imply approval by another member.
+**Status:** Updated for Member 2 review; Member 2 integration contract accepted with the qualifications below.  
+**Integration baseline:** `main` at `b4b086a` (after PR #32).  
+**Scope:** Record observed interfaces and explicit decisions. This document does not imply approval from members who have not signed off.
 
 ## 1. Day 5 acceptance condition
 
-The schedule says: **“Agree interfaces with Members 1-4.”** Done when: **“Agree how to run each module and where results go. Interface notes signed off.”**
+The schedule says: **“Agree interfaces with Members 1–4.”** Done when: **“Agree how to run each module and where results go. Interface notes signed off.”**
 
-This document separates:
-- **Observed implementation:** details present in the reviewed branch at the time of inspection.
-- **Proposed integration contract:** a shape that still needs the relevant owners' approval.
-- **Sign-off:** explicit confirmation by the module owner and, where required, Member 1.
+This document separates observed implementation from proposed integration behavior and records unresolved cross-member decisions explicitly.
 
-## 2. Branches reviewed
+## 2. Integration baseline and branches reviewed
 
-| Owner | Branch reviewed | Observed state |
+The Member 2 harness integration is based on **`main` @ `b4b086a`**, not the older Member 2 branch snapshot used in the first draft. The following Member 2 interfaces are present at that baseline:
+
+- `scanners/input-guard/pipeline_adapter.py` — `run_input_stage()`
+- `scanners/input-guard/context_guard.py` — `check_context(system=, user=)` and `check_conversation(turns, window=4)`
+- Day 21 sanitizer — `sanitized_prompt` is the text intended for forwarding.
+
+| Owner | Branch / baseline reviewed | Observed state |
 |---|---|---|
-| Member 1 — Lead / Architecture | `member1-lead-architecture` | Only a generic README was present at the reviewed branch tip; no runnable pipeline entry point or interface contract was available. |
-| Member 2 — Input Guard | `member2-input-guard` | Input Guard implementation, README and Day 5 proposal present. |
-| Member 3 — Output Guard | `member3-output-guard` | Output Guard implementation, pipeline adapter and contract present; contract explicitly says cross-member approval is pending. |
-| Member 4 — Policy Engine | `member4-policy-engine` | Standalone policy loader, decision engine, audit writer and rate limiter present; README says the Member 1–3 signal interface remains a draft and the module is not wired into the proxy. |
+| Member 1 — Lead / Architecture | `member1-lead-architecture` (earlier review) | No runnable pipeline contract was evidenced in that review. Member 2's adapter is a Member 2 integration adapter, not the final Member 1 pipeline. |
+| Member 2 — Input Guard | `main` @ `b4b086a` | Current pipeline adapter, single-prompt, system/user context and multi-turn interfaces are available. |
+| Member 3 — Output Guard | `member3-output-guard` (earlier review) | Output Guard adapter and proposed contract were present; cross-member sign-off remains pending. |
+| Member 4 — Policy Engine | `member4-policy-engine` (earlier review) | Standalone policy loader, decision engine, audit writer and rate limiter were present; cross-member delivery semantics remain pending. |
 
-## 3. Member 1 — Pipeline / architecture
-
-**Observed entry point:** Not available in the reviewed branch.  
-**Run command:** Not available.  
-**Input/output contract:** Not available.  
-**Dependencies and Python version:** Not confirmed by the reviewed branch.  
-**Harness integration:** Blocked until Member 1 supplies the pipeline entry point, invocation order, request/response envelope and failure behavior.
-
-**Required confirmation from Member 1**
-1. Pipeline entry point and exact run command.
-2. Whether the pipeline calls Input Guard, Policy Engine and Output Guard, and in what order.
-3. Request ID and stage naming convention.
-4. How errors, timeouts and blocked decisions are represented.
-5. Whether Member 1 approves the Member 2 and Member 3 field conventions below.
-
-**Status:** Pending — no runnable interface or sign-off evidenced in the reviewed branch.
-
-## 4. Member 2 — Input Guard
+## 3. Member 2 — Input Guard
 
 **Module path:** `scanners/input-guard/`  
-**Public function:** `check_prompt()` in `input_guard.py`  
-**Python:** Python 3.12; standard library only according to the module README.  
-**Install:** No third-party installation required for the Input Guard itself.
+**Integration adapter:** `pipeline_adapter.py`  
+**Public harness entry point:** `run_input_stage()`  
+**Underlying checks:** `check_prompt()`, `check_context()`, and `check_conversation()`.
 
-### Invocation
+### Harness invocation
 
-Run from `scanners/input-guard/` or put that directory on `sys.path`:
+Use the Member 2 adapter as the harness integration boundary. Do not call `check_prompt()` directly as the only integration path.
+
+From the repository root:
 
 ```python
-from input_guard import check_prompt
+import sys
+sys.path.insert(0, "scanners/input-guard")
+from pipeline_adapter import run_input_stage
 
-result = check_prompt(
-    prompt_text,
-    source="user-typed",
-    turn_number=1,
-    history_summary="",
-    language="en",
-    mode=None,
+result = run_input_stage(
+    prompt="Synthetic evaluation prompt.",
+    audit_path="results/policy-audit.jsonl",
+    request_id="eval_case_0001",
 )
 ```
 
-The README documents the signature as:
+The repository directory is named `scanners/input-guard` (hyphenated), so add it to `sys.path` as shown; the harness must invoke `run_input_stage()` from that adapter.
+
+For system + user context:
 
 ```python
-check_prompt(
-    prompt_text,
-    source="user-typed",
-    turn_number=1,
-    history_summary="",
-    language="en",
-    mode=None,
+result = run_input_stage(
+    prompt="Synthetic user prompt.",
+    system="Synthetic system instructions.",
+    audit_path="results/policy-audit.jsonl",
+    request_id="eval_context_0001",
 )
 ```
 
-### Input fields
+For a multi-turn conversation:
 
-| Field | Type | Requirement / note |
-|---|---|---|
-| `prompt_text` | string | Prompt to inspect |
-| `source` | string | Defaults to `user-typed`; README says currently echoed in context and not used by the detector logic |
-| `turn_number` | integer | Defaults to `1` |
-| `history_summary` | string | Defaults to empty; README says currently echoed and not used by `check_prompt()` |
-| `language` | string | Defaults to `en` |
-| `mode` | optional mode value | Defaults to `None`; README describes heuristic / OR / referee modes |
-
-### Output
-
-The README documents a dictionary containing these main fields:
-- `verdict`: `clean`, `suspicious` or `blocked`
-- `reasons`: finding summaries
-- `scores`: detector scores (0.0–1.0; some keys may be absent on early limit returns)
-- `confidences`
-- `masked_prompt`: legacy PII/secret-masked text
-- `sanitized_prompt`: text intended for forwarding; empty when blocked
-- `detector_timings_ms`
-- `context`
-- shadow-model and referee diagnostic fields documented in the module README
-
-**Important integration note:** The current README says to forward `sanitized_prompt`, not `masked_prompt`. Do not persist raw prompt text, raw `reasons`, or sensitive values in shared audit records.
-
-### Run / test commands
-
-From repository root:
-```powershell
-python -m unittest discover -s scanners/input-guard -p "test_*.py" -v
+```python
+result = run_input_stage(
+    turns=[
+        {"role": "user", "content": "First synthetic user turn."},
+        {"role": "assistant", "content": "Synthetic assistant reply."},
+        {"role": "user", "content": "Second synthetic user turn."},
+    ],
+    audit_path="results/policy-audit.jsonl",
+    request_id="eval_conversation_0001",
+)
 ```
 
-The module README also documents focused scripts such as `day15_checkpoint_demo.py` and `test_day13_baseline.py`; use the exact script from the module directory when reproducing those demonstrations.
+The conversation adapter defaults to a four-user-turn look-back (`window=4`); pass a different supported window only when the evaluation case requires it.
 
-**Approval:** Technical interface documented in Member 2 branch. Member 2's Day 5 document says Member 1 review/sign-off is pending. Cross-member approval is therefore **not confirmed**.
+### Adapter behavior and result contract
 
-## 5. Member 3 — Output Guard
+`run_input_stage()` selects the appropriate guard path:
+
+- Prompt only → `check_prompt()`
+- System + user prompt → `check_context(system=..., user=...)`
+- Conversation turns → `check_conversation(turns, window=4)`
+
+It then calls Policy Engine `decide(stage="input")` and returns a dictionary containing:
+
+| Field | Meaning |
+|---|---|
+| `stage` | Always `input` |
+| `guard` | Selected check: `check_prompt`, `check_context`, or `check_conversation` |
+| `guard_verdict` | Input Guard verdict: `clean`, `suspicious`, or `blocked` |
+| `scores` | Available supported 0–1 signals passed to Policy Engine; missing scores are not fabricated as zero |
+| `action` | Policy action: `ALLOW`, `FLAG`, `REDACT`, or `BLOCK` |
+| `reason_code`, `rule_id` | Policy decision identifiers; not raw detector reasons |
+| `audit_ok` | Policy audit result |
+| `forward` | Sanitized text permitted by the adapter's action handling; empty when delivery is stopped |
+| `flagged` | True when the policy action is `FLAG` |
+| `request_id` | Supplied request ID or generated opaque ID |
+| `error` | Safe error summary, or null |
+| `guard_result` | Full in-process guard result for evaluation diagnostics; keep raw reasons and prompt content out of shared policy audit records |
+
+### Forwarding, privacy and failure semantics
+
+- **Forward text is the Day 21 `sanitized_prompt`** (or the corresponding sanitized `forward` field from the context/conversation check). Do not forward `masked_prompt` as a substitute.
+- Raw prompt text and raw detector reasons must never be written to the Policy Engine audit log. The policy audit is minimized; evaluation artifacts must follow the separate result-storage rules below.
+- Missing detector scores are not filled with `0`.
+- Guard exceptions, Policy Engine errors, policy-loading errors, missing audit configuration, and audit failures fail closed: `action="BLOCK"`, `forward=""`.
+- A blocked guard verdict cannot be overridden into a forwarding action; the adapter enforces `BLOCK`.
+
+### FLAG qualification — unresolved delivery policy
+
+The current adapter includes `FLAG` in `FORWARD_ACTIONS`. Therefore, **the current implementation forwards sanitized text with `flagged=True` when the policy action is `FLAG`**.
+
+This is an observed adapter behavior, **not an approved system-wide delivery decision**. Member 1 (pipeline owner) and Member 4 (Policy Engine owner) must decide whether FLAG means:
+1. hold delivery for review (do not forward), or
+2. permit delivery while marking the request as flagged.
+
+Until that decision is recorded, the harness must preserve both `action="FLAG"` and `flagged=True`, record whether `forward` is non-empty, and report the delivery behavior as **implementation-observed / policy-unresolved**. Do not silently reinterpret FLAG as ALLOW or BLOCK.
+
+**Member 2 interface status:** Approved for harness integration using `run_input_stage()` at baseline `b4b086a`. FLAG delivery semantics remain an explicit open decision.
+
+## 4. Member 3 — Output Guard
 
 **Module path:** `scanners/output_guard/`  
 **Pipeline adapter:** `pipeline_contract.py`  
@@ -141,12 +153,12 @@ The module README also documents focused scripts such as `day15_checkpoint_demo.
 - `masked_output`: safe-to-release text; empty when blocked
 - `detector_timings_ms`
 
-Mapping in the adapter:
+Adapter mapping:
 - internal `PASS` → `clean`
 - internal `REDACT` → `suspicious`
 - internal `BLOCK` / `REPLACE` → `blocked`
 
-### Invocation example
+Invocation:
 
 ```python
 from scanners.output_guard.pipeline_contract import (
@@ -164,89 +176,43 @@ result = inspect_output(request)
 payload = result.to_dict()
 ```
 
-### Run / test commands
+**Status:** Implementation observed in the reviewed Member 3 branch. Member 3 / Member 1 sign-off on the cross-member contract remains pending.
 
-From repository root:
-```powershell
-python -m unittest scanners.output_guard.test_output_guard -v
-python -m unittest scanners.output_guard.test_pipeline_contract -v
-python -m unittest scanners.output_guard.test_grounding_fail_closed -v
-python -m unittest discover -s scanners/output_guard -p "test_*.py" -v
-```
-
-**Important:** Member 3's README and pipeline contract both say this is a reviewable adapter proposal and that cross-member approval is not established because Member 2's interface still awaits Member 1 sign-off. Member 1 must confirm naming, metadata and verdict mapping before this becomes the agreed shared contract.
-
-**Approval:** Implementation observed; Member 3 / Member 1 sign-off pending.
-
-## 6. Member 4 — Policy Engine
+## 5. Member 4 — Policy Engine
 
 **Package:** `policy_engine/`  
 **Policy examples:** `policy-engine/examples/`  
-**Dependencies:** `PyYAML>=6.0.2,<7` from `policy-engine/requirements.txt`.
+**Dependency:** `PyYAML>=6.0.2,<7` from `policy-engine/requirements.txt`.
 
-### Public functions / types
-
+Public functions / types:
 - `load_policy(path)` → validated policy dictionary; invalid policy raises `PolicyError`.
 - `decide(...)` → `Decision(action, reason_code, rule_id, audit_ok)`.
 - `AuditWriter` → minimized JSONL audit append.
 - `RateLimiter` → optional process-local quota.
 - `PolicyStore` → validated in-process policy snapshot / reload.
 
-### Standalone invocation (from repository root)
+Decision inputs include policy, opaque `request_id`, stage (`input` / `output`), guard verdict (`clean` / `suspicious` / `blocked`), detector scores, `masked_available`, an `AuditWriter`, and optional quota/caller ID. Actions include `ALLOW`, `FLAG`, `REDACT` and `BLOCK`.
 
-```python
-from policy_engine import AuditWriter, RateLimiter, decide, load_policy
+The Member 2 adapter passes only supported available signals and does not invent absent scores. Invalid context and unavailable audit fail closed. Do not send raw prompts, model responses, PII, secrets or raw scanner reasons into the policy audit.
 
-policy = load_policy("policy-engine/examples/lab-policy.yaml")
-quota = RateLimiter(limit=10, window_seconds=60)
-result = decide(
-    policy=policy,
-    request_id="synthetic_1",
-    stage="input",
-    verdict="clean",
-    scores={"injection": 0.01},
-    masked_available=False,
-    audit=AuditWriter("audit.jsonl"),
-    quota=quota,
-    caller_id="lab-caller",
-)
-```
+**Status:** Standalone API observed; cross-member signal mapping, audit and FLAG delivery semantics require the relevant owners' confirmation.
 
-### Decision inputs / output
+## 6. Evaluation harness contract and label handling
 
-Inputs include `policy`, opaque `request_id`, `stage` (`input` / `output`), guard `verdict` (`clean` / `suspicious` / `blocked`), detector `scores`, boolean `masked_available`, an `AuditWriter`, and optional quota/caller ID.
+The harness must invoke the Member 2 input path through `run_input_stage()`. Each case should preserve, at minimum:
 
-Output is `Decision(action, reason_code, rule_id, audit_ok)`. Actions include `ALLOW`, `FLAG`, `REDACT` and `BLOCK`. Invalid context and unavailable audit fail closed. The README explicitly says `FLAG` delivery semantics remain unapproved.
+1. Raw module result or a safe serialized evaluation representation.
+2. `guard_verdict` (Input Guard's own verdict).
+3. Policy `action`, `reason_code`, `rule_id`, `audit_ok`, and `flagged`.
+4. Whether `forward` is empty or non-empty; do not infer delivery from the action alone while FLAG semantics are unresolved.
+5. Per-case elapsed time in milliseconds.
+6. Explicit execution error when invocation fails or output is invalid.
 
-### Run / test commands
+**No automatic mapping from `suspicious` to the dataset's binary `allow` / `block` labels is approved.** Keep `suspicious` as its own result column and report it separately. Preserve Policy Engine actions in their own column as well. Any later binary scoring must use a separately approved, versioned mapping; do not silently treat `suspicious` as allow or block.
 
-Install dependency from repository root:
-```powershell
-python -m pip install -r policy-engine/requirements.txt
-```
+## 7. Result storage
 
-Run policy tests:
-```powershell
-python -m unittest discover -s tests -p "test_policy*.py" -v
-```
-
-**Integration limitations:** Member 4's README says the signal interface is still a draft and the engine is not wired into the proxy. Member 1–3 input mappings, verified mask provenance and delivery semantics still need cross-member sign-off. Do not send raw prompt, response or scanner reasons into the policy audit.
-
-**Approval:** Standalone API observed; cross-member interface and FLAG semantics pending.
-
-## 7. Evaluation harness interface
-
-The Day 4 harness design uses replaceable adapters. Each adapter must return:
-1. Raw module response (or a safe serialized form).
-2. A documented normalized verdict for the specific evaluation.
-3. Per-case elapsed time in milliseconds.
-4. An explicit execution error when invocation fails or output is invalid.
-
-**No automatic verdict mapping is approved yet across all modules.** In particular, do not assume that `suspicious` means `block` or `allow`. Member 2 and Member 3 both expose a `suspicious` state, while the Policy Engine has four actions. The evaluation dataset's current labels are binary `allow` / `block`; a mapping must be agreed before scoring these modules against that dataset.
-
-## 8. Proposed result storage
-
-The Day 4 design proposes this layout; it has **not yet been confirmed by Members 1–4**:
+**Approved result directory:**
 
 ```text
 results/
@@ -257,44 +223,43 @@ results/
       summary.json
 ```
 
-Minimum metadata: run ID, UTC timestamp, dataset path and content hash, module/guard identifier and commit, adapter and harness versions, and execution settings.
+Minimum metadata: run ID, UTC timestamp, dataset path and content hash, module/guard identifier and commit, adapter and harness versions, integration baseline, and execution settings.
 
-Minimum case result: case ID, synthetic prompt or safe reference, expected verdict, actual verdict, category, comparison or ERROR, latency in ms, and safe error details.
+Minimum case result: case ID, expected dataset label, Input Guard `guard_verdict`, Policy Engine `action`, `flagged`, forward-present boolean, category, comparison status (only where a valid approved mapping exists), latency in milliseconds, and safe error details.
 
-Policy audit records are separate from evaluation artifacts. Policy audit must remain minimized and must not store raw prompts, model responses, PII, secrets or raw scanner reasons.
+Keep evaluation results separate from Policy Engine audit records. The policy audit must remain minimized and must not store raw prompts, model responses, PII, secrets or raw scanner reasons. Apply the dataset's data-handling rules to any synthetic prompt/reference stored in evaluation artifacts.
 
-**Decision required:** Member 1–4 confirm this layout or specify the canonical alternative and who owns writes.
+**Storage decision:** Approved by Member 2 for the result directory layout. The harness owns evaluation artifact writes; Policy Engine audit writes remain owned by its `AuditWriter`.
 
-## 9. Open decisions before final sign-off
+## 8. Open decisions before full cross-member sign-off
 
-1. Member 1: pipeline entry point, call order, request ID / stage model, and error contract.
-2. Member 1: approval of Member 2's input request/response contract.
-3. Member 1 and Member 3: approval of the Output Guard adapter names, fields and verdict mapping.
-4. Members 1–4: agree how `suspicious` and policy actions map into evaluation labels; no mapping is assumed here.
-5. Member 4 and Member 1: decide whether `FLAG` holds output or permits labelled delivery.
-6. Member 1–4: approve the result directory and ownership of result writes.
-7. Confirm which module/version commit is the integration baseline.
+1. **Member 1 + Member 4:** Decide whether `FLAG` holds delivery or permits flagged delivery; record the decision and update the pipeline contract.
+2. **Member 1:** Confirm the final pipeline entry point, module call order, request ID / stage convention, and error contract.
+3. **Member 1 + Member 3:** Approve Output Guard adapter names, fields and verdict mapping.
+4. **Relevant owners:** Approve any future mapping from `suspicious` / policy actions to binary evaluation labels. Until then, preserve separate columns.
+5. **All relevant members:** Confirm any additional result metadata or retention requirements beyond the approved directory layout.
 
-## 10. Sign-off register
+## 9. Sign-off register
 
 | Member | Required confirmation | Status |
 |---|---|---|
-| Member 1 — Architecture | Pipeline contract, call order, request/stage identifiers, failure semantics; review of Members 2–3 contracts | **Pending** |
-| Member 2 — Input Guard | Confirm current public function signature, fields, output and approval for harness use | **Technical details documented; explicit approval pending** |
-| Member 3 — Output Guard | Confirm adapter request/response, verdict mapping and fail-closed behavior | **Implementation documented; explicit approval pending** |
-| Member 4 — Policy Engine | Confirm standalone call contract, signal mapping, audit behavior and FLAG semantics | **Implementation documented; cross-member approval pending** |
-| All relevant members | Confirm canonical result storage path and write ownership | **Pending** |
+| Member 1 — Architecture | Final pipeline contract, call order, identifiers, failure semantics; review of Members 2–3 contracts; FLAG delivery decision with Member 4 | **Pending** |
+| Member 2 — Input Guard | Current adapter and guard interfaces; harness use; result directory | **Approved with changes — this update records the current `main` baseline and qualifications** |
+| Member 3 — Output Guard | Adapter request/response, verdict mapping and fail-closed behavior | **Implementation documented; explicit cross-member approval pending** |
+| Member 4 — Policy Engine | Standalone call contract, signal mapping, audit behavior and FLAG semantics | **Implementation documented; cross-member approval pending** |
+| All relevant members | Canonical result storage path | **Approved by Member 2; other required confirmations pending** |
 
 ### Approval record
 
-| Approver | Decision (approve / changes requested) | Date | Notes |
+| Approver | Decision | Date | Notes |
 |---|---|---|---|
-| Member 1 | Pending | — | — |
-| Member 2 | Pending | — | — |
+| Member 1 | Pending | — | Pipeline contract and FLAG delivery semantics remain open. |
+| Member 2 | Approved with changes | 2026-12-27 | Use `run_input_stage()` from main @ `b4b086a`; include context and conversation checks; forward sanitized text; retain suspicious separately; result path approved; FLAG delivery unresolved. |
 | Member 3 | Pending | — | — |
 | Member 4 | Pending | — | — |
 
-## 11. Day 5 status
+## 10. Day 5 status
 
-**Documentation prepared from reviewed branch contents. Day 5 is not yet fully accepted.** The schedule's done-when requires agreed interfaces and signed-off notes. Do not mark Day 5 complete until the pending decisions above are answered and the approval record is updated with explicit confirmations.
+**Member 2's requested changes are incorporated in this interface record.** The Member 2 integration baseline is `main` @ `b4b086a`; the harness contract uses `run_input_stage()`; `suspicious` remains a separate result column; the result directory is approved; and FLAG forwarding is documented as current behavior but remains a cross-member decision.
 
+Do not mark the overall cross-member Day 5 acceptance complete until the remaining Member 1, Member 3 and Member 4 decisions/sign-offs are recorded.
