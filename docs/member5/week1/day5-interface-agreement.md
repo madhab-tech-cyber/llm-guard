@@ -42,7 +42,9 @@ Use the Member 2 adapter as the harness integration boundary. Do not call `check
 From the repository root:
 
 ```python
-from scanners.input_guard.pipeline_adapter import run_input_stage
+import sys
+sys.path.insert(0, "scanners/input-guard")
+from pipeline_adapter import run_input_stage
 
 result = run_input_stage(
     prompt="Synthetic evaluation prompt.",
@@ -51,7 +53,7 @@ result = run_input_stage(
 )
 ```
 
-The repository directory is named `scanners/input-guard` (hyphenated). If importing through a package path is not supported by the checked-out tree, put that directory on `sys.path` and import `pipeline_adapter`; the harness must still invoke `run_input_stage()`.
+The repository directory is named `scanners/input-guard` (hyphenated), so add it to `sys.path` as shown; the harness must invoke `run_input_stage()` from that adapter.
 
 For system + user context:
 
