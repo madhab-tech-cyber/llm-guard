@@ -47,6 +47,26 @@ Dataset SHA-256:
 - `datasets/bad_output_dataset_v2.json`: `dae850c119104e9031903e4859d87684ab7207049a67be699c8aa4b5d38c3bb1`
 - `datasets/policy_engine_eval_100.json`: `938827194cd7f47c5d13881552e3ad0981ebfbe2deb6378bb789d91417515f5a`
 
+
+## Executed Day 58 and Day 60 gate assessments
+
+The updated Member 5 validation workflow now runs both release-gate scripts and uploads their generated JSON with the evaluation evidence. On PR #66 branch commit `9df92a74af9140f195e5b2907c91374335d98243`:
+
+- Member 5 validation run #52246245217 — SUCCESS: https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52246245217
+- Member 5 Day 35 full test/coverage run #52246245236 — SUCCESS: https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52246245236
+- Validation artifact ID `18029014060`, SHA-256 `0bd8f7299506b67154bb1671958fcf315f556954784fe989d0de763d381cb02e`.
+
+The release-gate steps executed successfully and generated these honest outcomes:
+
+| Gate | Passed checks | Blocked checks | Status |
+|---|---:|---:|---|
+| Day 58 | 12 | 8 | **BLOCKED** |
+| Day 60 | 2 | 4 | **BLOCKED** |
+
+Day 58 blockers: integrated pipeline not owner-verified; 46 UNMAPPED input verdicts; conservative recall 10.0% vs >=90%; guard-overhead p95 not measured; Members 1–4 approvals pending. Day 60 blockers: Day 58 gate not passed; actual 7–9 minute final-build rehearsal absent; team sign-off absent; candidate SHA/rehearsal consistency absent. The final report and curated synthetic dataset hashes both verified.
+
+The exact gate outputs are persisted as `results/day58-release-readiness.json` and `results/day60-release-readiness.json`. The six per-task run metadata/summary files and aggregate CI metrics are persisted under `results/20261228T.../` and `results/ci59-live-evaluation/`. CI SUCCESS here means the gate scripts ran and their BLOCKED results were validated; it does not mean the release gates passed.
+
 ## Gate interpretation
 
 The aggregate report explicitly returns `BLOCKED`. The 90% recall check fails, the no-UNMAPPED check fails, and guard overhead is not measured. The decision-latency p95 and FPR checks pass for this sample only. CI workflow SUCCESS means the validation jobs executed successfully; it does not mean the release criteria passed.
