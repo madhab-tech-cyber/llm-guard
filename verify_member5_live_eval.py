@@ -84,10 +84,7 @@ def main() -> int:
         "checks": checks,
         "note": "CI smoke success only confirms adapters execute. A BLOCKED threshold report must not be represented as release approval.",
     }
-    RESULTS.mkdir(parents=True, exist_ok=True)
-    (RESULTS / "ci-release-metrics-summary.json").write_text(
-        json.dumps(report, indent=2) + "\n", encoding="utf-8"
-    )
+    write_report(report, RESULTS / "ci-release-metrics-summary.json")
     print("Day 58 threshold assessment: " + report["status"])
     print(json.dumps(report, indent=2))
     return 0
