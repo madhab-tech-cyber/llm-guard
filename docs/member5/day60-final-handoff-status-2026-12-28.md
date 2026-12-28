@@ -5,6 +5,11 @@
 **Classification:** experimental synthetic-data lab project; not production approved  
 **Decision:** **BLOCKED — final handoff not complete; do not create `v0.1`.**
 
+## Executed release gates
+
+The PR #66 validation workflow now executes both gate scripts and uploads their JSON results. Member 5 validation #52246245217 and Day 35 full test/coverage #52246245236 completed successfully. The saved Day 58 assessment is **BLOCKED (12/20 checks passed)**; Day 60 is **BLOCKED (2/6 checks passed)**. The report and curated dataset hashes verified. The remaining blockers are Input recall 10.0% vs 90%, 46 UNMAPPED verdicts, no integrated pipeline owner verification, unmeasured guard overhead, missing timed final rehearsal, pending Member 1–4 sign-offs and no matching approved candidate commit. Gate outputs are saved at `results/day58-release-readiness.json` and `results/day60-release-readiness.json`.
+
+
 ## Latest post-merge evidence — CI #59 / Day 35 #85
 
 The latest main commit is `1eeadc435ddac4d49bbc1c5e1941fa796107c500`. Both post-merge workflows passed:
