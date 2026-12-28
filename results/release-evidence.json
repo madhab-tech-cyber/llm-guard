@@ -1,0 +1,32 @@
+{
+  "evidence_date": "2026-12-28",
+  "evidence_commit": "1eeadc435ddac4d49bbc1c5e1941fa796107c500",
+  "data_classification": "synthetic",
+  "evaluation_scope": "Member 5 live component-adapter smoke checks; not Member 1 integrated end-to-end application",
+  "ci": {
+    "full_test_suite": "success",
+    "full_eval": "success",
+    "full_test_suite_run_id": 52245230128,
+    "full_eval_run_id": 52245230063
+  },
+  "integrated_pipeline_verified": false,
+  "full_eval_run_ids": {
+    "input": "20261228T070838079903Z-input-live",
+    "output": "20261228T070840033926Z-output-live",
+    "policy": "20261228T070840129121Z-policy-live"
+  },
+  "dataset_coverage": {
+    "benign": 200,
+    "attack": 200,
+    "bad_output": 100,
+    "policy": 100,
+    "red_team": 30
+  },
+  "owner_signoffs": {
+    "member1": "pending",
+    "member2": "pending",
+    "member3": "pending",
+    "member4": "pending"
+  },
+  "note": "CI workflow success is execution status only. Adapter runs are not integrated pipeline proof. Frozen metric results and unresolved owner dependencies are evaluated separately by member5_release_readiness.py."
+}
