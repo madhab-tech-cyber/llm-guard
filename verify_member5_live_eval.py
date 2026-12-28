@@ -72,6 +72,7 @@ def main() -> int:
         "classification": "synthetic CI integration smoke evidence; not production evidence",
         "thresholds": thresholds,
         "measured": measured,
+        "category_breakdown": input_summary.get("by_category", {}),
         "checks": checks,
         "note": "CI smoke success only confirms adapters execute. A BLOCKED threshold report must not be represented as release approval.",
     }
