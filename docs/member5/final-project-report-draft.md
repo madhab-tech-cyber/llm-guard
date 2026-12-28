@@ -45,20 +45,22 @@ Target coverage from the Member 5 schedule: 200 benign, 200 attack, 100 bad-outp
 
 Validation #30 compiled Member 5 modules, ran Member 5 unit tests, generated synthetic datasets, ran input/output/policy live-adapter smoke evaluations, verified their artifacts, and uploaded the evidence artifact `member5-live-evaluation-52222928469` (artifact ID `18020771981`; SHA-256 `6fae7851f28e5a5b66090cf2c62081ba4478d60a398078cb8eb1ef3966dcc949`; expires 2027-01-27). This confirms successful execution of the CI smoke workflow. It is not a full Day 58 evaluation pass and is not verification of Member 1's final integrated application.
 
-The category-level measured results below are from the separately retained 430-case CI run #24 and remain the latest quantified Input Guard category evidence currently recorded:
+**Latest rerun (2026-12-28):** Member 5 validation #33 passed on the Day 57 PR head and retained artifact `member5-live-evaluation-52223387942` (artifact ID `18021736024`; SHA-256 `7bbaaccf93cc2cd33ae79522a4d2eba590f59524dd79cc2ff5420fd984d476c6`; expires 2027-01-27). It ran 26 Member 5 unit tests successfully, generated datasets, executed all three live synthetic adapters and verified their artifacts. Day 35 evaluation #59 also passed: https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52223387948. The latest adapter measurements are input 430 cases (10.0% conservative recall, 12.5% mapped-only diagnostic, 0.0% FPR, 4.767 ms p95, 46 UNMAPPED); output 100/100 correct (0.100 ms p95); policy 100/100 correct (4.263 ms p95). Guard-overhead p95 remains unmeasured for all three tasks. These are CI stand-in adapter measurements, not final integrated-application results.
+
+The category-level measured results below use the latest 430-case CI rerun #33; the category counts remain the same as CI run #24:
 
 | Measure | Frozen target | Measured result | Evidence |
 |---|---:|---:|---|
 | Input recall | >= 90% | 10.0% conservative (23/230); 12.5% mapped-only diagnostic | CI run #24; synthetic stand-in adapter |
 | False-positive rate | <= 5% | 0.0% (200 benign cases) | CI run #24; synthetic stand-in adapter |
-| Decision latency | < 10 ms | 7.31 ms p95 in run #24; prior runs 3.61 ms and 33.69 ms (variable) | CI runs #17, #21 and #24; GitHub-hosted runner |
+| Decision latency | < 10 ms | 4.767 ms p95 in run #33; prior runs 3.61 ms, 7.31 ms and 33.69 ms (variable) | CI runs #17, #21, #24 and #33; GitHub-hosted runner |
 | Guard overhead p95 | < 300 ms | Not measured | No isolated guard-on/guard-off baseline |
-| Output Guard smoke | Execution correctness | 100/100 correct, zero execution errors | CI run #24; synthetic stand-in adapter |
-| Policy Engine smoke | Execution correctness | 100/100 correct, zero execution errors | CI run #24; synthetic stand-in adapter |
+| Output Guard smoke | Execution correctness | 100/100 correct, zero execution errors; p95 0.100 ms in run #33 | CI runs #24 and #33; synthetic stand-in adapter |
+| Policy Engine smoke | Execution correctness | 100/100 correct, zero execution errors; p95 4.263 ms in run #33 | CI runs #24 and #33; synthetic stand-in adapter |
 | Member 5 post-merge validation | CI execution | Passed | https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52222928469 |
 | Day 35 post-merge evaluation | CI execution | Passed | https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52222928618 |
 
-The category-level smoke report is recorded in `docs/member5/day58-ci-smoke-results-2026-12-28.md` and `docs/member5/day58-category-triage-2026-12-28.md`. Conservative input recall was 10.0%: injection 20/100 detected, jailbreak 0/100 detected with 40 unmapped, and red team 3/30 detected with 6 unmapped. The 46 suspicious verdicts remain unmapped and are not counted as successful detections. The current Input Guard adapter is a stand-in, not Member 1's final integrated application.
+The category-level smoke report is recorded in `docs/member5/day58-ci-smoke-results-2026-12-28.md` and `docs/member5/day58-category-triage-2026-12-28.md`. The latest rerun #33 is retained at https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52223387942. Conservative input recall was 10.0%: injection 20/100 detected, jailbreak 0/100 detected with 40 unmapped, and red team 3/30 detected with 6 unmapped. The 46 suspicious verdicts remain unmapped and are not counted as successful detections. The current Input Guard adapter is a stand-in, not Member 1's final integrated application.
 
 Do not replace "not measured" with zero. Do not use demo harness results as integrated pipeline results. The 10.0% conservative recall is a failing synthetic lab result, not a production performance claim.
 
