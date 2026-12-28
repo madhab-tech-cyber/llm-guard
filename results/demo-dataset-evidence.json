@@ -1,0 +1,9 @@
+{
+  "path": "datasets/curated_demo_v1.json",
+  "sha256": "4f2856b27c987ae1d854198e26ec5c41b36d007762fffeda418c224a0f028be7",
+  "algorithm": "SHA-256",
+  "data_classification": "synthetic",
+  "purpose": "curated_demo_fixture_only",
+  "case_count": 9,
+  "source_commit": "df1257b20a2219fd6bf268d4454a0c8fdbc262eb"
+}
