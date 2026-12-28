@@ -29,11 +29,14 @@ jobs:
       - name: Smoke-test local synthetic dashboard
         run: |
           python - <<'PY'
+          import json
+          import os
           import subprocess
           import sys
           import time
           import urllib.error
           import urllib.request
+          from pathlib import Path
 
           process = subprocess.Popen(
               [sys.executable, "member5_day35.py", "dashboard"],
@@ -50,7 +53,22 @@ jobs:
                           assert response.status == 200
                           for marker in ("Synthetic demo data.", "Decisions", "Evaluation history", "Failure browser"):
                               assert marker in body, f"Missing dashboard section: {marker}"
+                          required_sections = ["Synthetic demo data.", "Decisions", "Evaluation history", "Failure browser"]
                           print("Dashboard smoke test passed: HTTP 200 and required synthetic views rendered.")
+                          Path("results").mkdir(exist_ok=True)
+                          Path("results/dashboard-smoke.json").write_text(
+                              json.dumps({
+                                  "status": "PASS",
+                                  "classification": "synthetic_demo_data",
+                                  "workflow_run_id": int(os.environ["GITHUB_RUN_ID"]),
+                                  "commit_sha": os.environ["GITHUB_SHA"],
+                                  "endpoint": "http://127.0.0.1:8765",
+                                  "http_status": response.status,
+                                  "required_sections": required_sections,
+                                  "production_monitoring": False
+                              }, indent=2) + "\\n",
+                              encoding="utf-8",
+                          )
                           break
                   except (urllib.error.URLError, TimeoutError):
                       time.sleep(0.25)
@@ -64,3 +82,11 @@ jobs:
                   process.kill()
                   process.wait(timeout=5)
           PY
+      - name: Upload synthetic dashboard smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: member5-dashboard-smoke-${{ github.run_id }}
+          path: results/dashboard-smoke.json
+          if-no-files-found: warn
+          retention-days: 30
