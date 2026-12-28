@@ -1,0 +1,20 @@
+{
+  "workflow": "Member 5 validation",
+  "run_id": 52245230063,
+  "run_url": "https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52245230063",
+  "artifact_id": 18028404193,
+  "artifact_file": "member5-live-evaluation-52245230063.zip",
+  "artifact_sha256": "2fdbf1d3a9273903f3121d5b6ab0ad2f2eb4ee781658bbd18f265d38ec63e6c3",
+  "source_commit": "1eeadc435ddac4d49bbc1c5e1941fa796107c500",
+  "data_classification": "synthetic",
+  "retained_files": [
+    "input metadata.json",
+    "input summary.json",
+    "output metadata.json",
+    "output summary.json",
+    "policy metadata.json",
+    "policy summary.json",
+    "ci-release-metrics-summary.json"
+  ],
+  "note": "Persistent summaries and metadata extracted from the verified workflow artifact. Full case-results JSONL remains available in the GitHub Actions artifact; it is not duplicated here."
+}
