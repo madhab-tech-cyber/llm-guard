@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, member5-day58-completion, member5-day59-60-release-signoff]
+    branches: [main, member5-day58-completion, member5-day59-60-release-signoff, member5-live-pipeline-evaluation]
 
 permissions:
   contents: read
@@ -21,7 +21,7 @@ jobs:
           python-version: "3.12"
       - name: Compile Member 5 modules
         run: |
-          python -m compileall -q member5_day35.py member5_dashboard_views.py member5_release_readiness.py member5_final_release_gate.py tests
+          python -m compileall -q member5_day35.py member5_dashboard_views.py member5_release_readiness.py member5_final_release_gate.py member5_integrated_eval.py tests
       - name: Run Member 5 unit tests
         run: |
           python -m unittest discover -s tests -p "test_member5_*.py" -v
