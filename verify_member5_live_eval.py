@@ -8,6 +8,12 @@ ROOT = Path(__file__).resolve().parent
 RESULTS = ROOT / "results"
 
 
+def write_report(report: dict, output_path: Path) -> None:
+    """Write strict JSON followed by one actual newline."""
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+
+
 def main() -> int:
     required = {"input", "output", "policy"}
     seen: dict[str, Path] = {}
@@ -80,7 +86,7 @@ def main() -> int:
     }
     RESULTS.mkdir(parents=True, exist_ok=True)
     (RESULTS / "ci-release-metrics-summary.json").write_text(
-        json.dumps(report, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(report, indent=2) + "\n", encoding="utf-8"
     )
     print("Day 58 threshold assessment: " + report["status"])
     print(json.dumps(report, indent=2))
