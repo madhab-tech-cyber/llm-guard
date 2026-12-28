@@ -9,7 +9,7 @@ The browser lists saved case rows whose outcome is `ERROR`, `INCORRECT`, `FP` or
 ## Validation
 Run:
 ```powershell
-python -m unittest tests.test_member5_dashboard_views -v
+python -m unittest discover -s tests -p "test_member5_dashboard_views.py" -v
 python -m unittest discover -s tests -v
 python -m compileall -q member5_day35.py member5_dashboard_views.py tests
 python member5_day35.py dashboard
