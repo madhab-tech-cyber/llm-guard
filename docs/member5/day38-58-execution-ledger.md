@@ -120,3 +120,14 @@ These are schema examples only. Replace every value with verified evidence; do n
 ## Status
 
 **Day 58 target is not yet certified.** The release gate and acceptance ledger are committed as implementation/evidence controls. Days requiring module-owner action, team decisions, local execution or real run artifacts remain open until their evidence is saved. This preserves the schedule's rule: no saved run, no claim.
+
+
+## CI evidence update — 2026-12-28
+
+The new GitHub Actions workflow `Member 5 validation` completed successfully for the PR head commit `e12d9f04df5ebf2a7cd296978315c037ddc077ed`.
+
+- Workflow run: [Member 5 validation #4](https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52220774830)
+- Result: **success**
+- Confirmed steps: Python 3.12 setup, compileall of Member 5 modules/tests, and `python -m unittest discover -s tests -p "test_member5_*.py" -v`.
+- The existing `Member 5 Day 35 Evaluation #35` workflow also completed successfully: [run #35](https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52220774941). Its generated synthetic dataset, unit tests, fast synthetic harness evaluation and coverage report steps all completed.
+- These runs verify the checked-in Member 5 unit tests and Day 35 demo harness workflow only. They do **not** constitute a full integrated-pipeline evaluation, final load test, cross-member approval, final demo rehearsal, or Day 58 release certification.
