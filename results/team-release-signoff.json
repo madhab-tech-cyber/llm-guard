@@ -1,0 +1,50 @@
+{
+  "release_candidate_commit": null,
+  "owner_signoffs": {
+    "member1": "pending",
+    "member2": "pending",
+    "member3": "pending",
+    "member4": "pending"
+  },
+  "whole_team_review": "pending",
+  "unresolved_blockers": [
+    {
+      "id": "input-guard-recall",
+      "owner": "member2",
+      "detail": "Conservative synthetic Input Guard recall is 10.0%, below the frozen >=90% threshold; injection and jailbreak misses require remediation and before/after evidence."
+    },
+    {
+      "id": "suspicious-flag-semantics",
+      "owner": "member1+member2",
+      "detail": "46 suspicious verdicts remain UNMAPPED; approved semantics and routing are not recorded."
+    },
+    {
+      "id": "integrated-pipeline-verification",
+      "owner": "member1",
+      "detail": "Final integrated application entry point, exact release candidate SHA and full integrated synthetic evaluation evidence are missing."
+    },
+    {
+      "id": "guard-overhead-measurement",
+      "owner": "member1+member5+team",
+      "detail": "Guard-overhead p95 has not been measured on equivalent integrated guard-off and guard-on paths."
+    },
+    {
+      "id": "team-approvals",
+      "owner": "members1-4",
+      "detail": "Explicit approvals from Members 1-4 and whole-team review are pending."
+    },
+    {
+      "id": "final-report-and-rehearsal",
+      "owner": "member5+member1",
+      "detail": "Final report evidence/hash and actual 7-9 minute final-build rehearsal evidence are not yet recorded."
+    }
+  ],
+  "review_metadata": {
+    "review_date": "2026-12-28",
+    "reviewed_by": "member5",
+    "review_status": "blocked_not_signed_off",
+    "evidence_baseline_commit": "ecddbc0a62839fa79d6d30ef3fce84accb8c8a34",
+    "release_classification": "experimental synthetic-data lab release; not production approved",
+    "note": "Pending is not approval. This file records current evidence gaps and must be updated only from explicit owner responses and verified artifacts."
+  }
+}
