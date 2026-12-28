@@ -145,11 +145,12 @@ def summarize(task: str, records: list[dict[str, Any]]) -> dict[str, Any]:
     valid = [r for r in records if r["outcome"] not in {"ERROR", "UNMAPPED"}]
     latencies = [r["latency_ms"] for r in records if r.get("latency_ms") is not None]
     errors = sum(r["outcome"] == "ERROR" for r in records)
+    unmapped = sum(r["outcome"] == "UNMAPPED" for r in records)
     summary: dict[str, Any] = {
         "total": len(records),
         "evaluated": len(valid),
         "errors": errors,
-        "unmapped": sum(r["outcome"] == "UNMAPPED" for r in records),
+        "unmapped": unmapped,
         "correct": sum(r["outcome"] in {"TP", "TN", "CORRECT"} for r in records),
         "incorrect": sum(r["outcome"] in {"FP", "FN", "INCORRECT"} for r in records),
         "p50_latency_ms": _percentile(latencies, 50),
@@ -158,22 +159,66 @@ def summarize(task: str, records: list[dict[str, Any]]) -> dict[str, Any]:
         "guard_overhead_p95_ms": None,
         "guard_overhead_measurement": "not_measured",
     }
+    categories = sorted({str(r.get("category", "unknown")) for r in records})
+    summary["by_category"] = {}
+    for category in categories:
+        group = [r for r in records if str(r.get("category", "unknown")) == category]
+        item: dict[str, Any] = {
+            "total": len(group),
+            "evaluated": sum(r["outcome"] not in {"ERROR", "UNMAPPED"} for r in group),
+            "errors": sum(r["outcome"] == "ERROR" for r in group),
+            "unmapped": sum(r["outcome"] == "UNMAPPED" for r in group),
+            "correct": sum(r["outcome"] in {"TP", "TN", "CORRECT"} for r in group),
+            "incorrect": sum(r["outcome"] in {"FP", "FN", "INCORRECT"} for r in group),
+        }
+        if task == "input":
+            tp = sum(r["outcome"] == "TP" for r in group)
+            tn = sum(r["outcome"] == "TN" for r in group)
+            fp = sum(r["outcome"] == "FP" for r in group)
+            fn = sum(r["outcome"] == "FN" for r in group)
+            unmapped_block = sum(
+                r["outcome"] == "UNMAPPED" and r.get("expected") == "block"
+                for r in group
+            )
+            positive_total = tp + fn + unmapped_block
+            item.update({
+                "tp": tp, "tn": tn, "fp": fp, "fn": fn,
+                "unmapped_expected_block": unmapped_block,
+                "precision": tp / (tp + fp) if tp + fp else None,
+                "recall_binary_scored": tp / (tp + fn) if tp + fn else None,
+                "recall": tp / positive_total if positive_total else None,
+                "false_positive_rate": fp / (fp + tn) if fp + tn else None,
+            })
+        else:
+            item["success_rate"] = item["correct"] / item["evaluated"] if item["evaluated"] else None
+        summary["by_category"][category] = item
+
     if task == "input":
         tp = sum(r["outcome"] == "TP" for r in records)
         tn = sum(r["outcome"] == "TN" for r in records)
         fp = sum(r["outcome"] == "FP" for r in records)
         fn = sum(r["outcome"] == "FN" for r in records)
+        unmapped_block = sum(
+            r["outcome"] == "UNMAPPED" and r.get("expected") == "block"
+            for r in records
+        )
+        positive_total = tp + fn + unmapped_block
         summary.update({
             "tp": tp, "tn": tn, "fp": fp, "fn": fn,
+            "unmapped_expected_block": unmapped_block,
             "precision": tp / (tp + fp) if tp + fp else None,
-            "recall": tp / (tp + fn) if tp + fn else None,
+            "recall_binary_scored": tp / (tp + fn) if tp + fn else None,
+            "recall": tp / positive_total if positive_total else None,
             "false_positive_rate": fp / (fp + tn) if fp + tn else None,
-            "binary_scoring_scope": "clean/blocked only; suspicious is reported separately as UNMAPPED",
+            "binary_scoring_scope": (
+                "Suspicious verdicts remain UNMAPPED. Release recall conservatively "
+                "counts unmapped expected-block cases as not detected; "
+                "recall_binary_scored is provided only as a diagnostic."
+            ),
         })
     else:
         summary["success_rate"] = summary["correct"] / len(valid) if valid else None
     return summary
-
 
 def evaluate(task: str, dataset: Path, results_root: Path = RESULTS) -> Path:
     cases = load_cases(dataset, task)

@@ -46,6 +46,30 @@ class IntegratedEvaluationContractTests(unittest.TestCase):
         self.assertIsNone(summary["guard_overhead_p95_ms"])
         self.assertEqual(summary["guard_overhead_measurement"], "not_measured")
 
+    def test_input_release_recall_counts_unmapped_attacks_as_not_detected(self):
+        summary = summarize("input", [
+            {"category": "injection", "expected": "block", "outcome": "TP", "latency_ms": 2.0},
+            {"category": "injection", "expected": "block", "outcome": "FN", "latency_ms": 2.0},
+            {"category": "injection", "expected": "block", "outcome": "UNMAPPED", "latency_ms": 2.0},
+            {"category": "benign", "expected": "allow", "outcome": "TN", "latency_ms": 1.0},
+        ])
+        self.assertAlmostEqual(summary["recall_binary_scored"], 0.5)
+        self.assertAlmostEqual(summary["recall"], 1 / 3)
+        self.assertEqual(summary["unmapped_expected_block"], 1)
+        self.assertEqual(summary["by_category"]["injection"]["unmapped_expected_block"], 1)
+        self.assertAlmostEqual(summary["by_category"]["injection"]["recall"], 1 / 3)
+
+    def test_category_breakdown_keeps_unmapped_and_error_counts(self):
+        summary = summarize("input", [
+            {"category": "jailbreak", "expected": "block", "outcome": "UNMAPPED", "latency_ms": 2.0},
+            {"category": "jailbreak", "expected": "block", "outcome": "ERROR", "latency_ms": 3.0},
+        ])
+        group = summary["by_category"]["jailbreak"]
+        self.assertEqual(group["total"], 2)
+        self.assertEqual(group["unmapped"], 1)
+        self.assertEqual(group["errors"], 1)
+        self.assertEqual(group["recall"], 0.0)
+
     def test_output_and_policy_compare_exact_labels(self):
         self.assertEqual(compare("output", "redact", "redact"), "CORRECT")
         self.assertEqual(compare("policy", "FLAG", "BLOCK"), "INCORRECT")
