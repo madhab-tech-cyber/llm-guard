@@ -38,20 +38,22 @@ Target coverage from the Member 5 schedule: 200 benign, 200 attack, 100 bad-outp
 
 ## 5. Test results
 
-[ EVIDENCE REQUIRED: full-suite CI run URL and commit SHA. ]
+Verified CI checkpoint (2026-12-28): PR #49 merged at `73fff4cad65418da95e9fa9323ca6d72e8c0863a`. Member 5 validation #23 passed: https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52222445272. Day 35 synthetic evaluation #49 passed: https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52222445331.
 
-[ EVIDENCE REQUIRED: full integrated evaluation run IDs for input, output and policy. ]
+Integrated adapter smoke evidence is retained in GitHub Actions artifact `member5-live-evaluation-52222274559` (workflow run #21; artifact ID `18019844742`). It covers 430 synthetic input cases, 100 output cases and 100 policy cases. This is a stand-in adapter smoke test, not verification of Member 1's final integrated application.
+
+[ EVIDENCE REQUIRED: full integrated application evaluation run IDs for input, output and policy. ]
 
 | Measure | Frozen target | Measured result | Evidence |
 |---|---:|---:|---|
-| Input recall | >= 90% | Not reported until measured | [run ID] |
-| False-positive rate | <= 5% | Not reported until measured | [run ID] |
-| Decision latency | < 10 ms | Not reported until measured | [run ID] |
-| Guard overhead p95 | < 300 ms | Not reported until measured | [run ID] |
-| Full test suite | Green | Pending CI evidence | [workflow URL] |
-| Full evaluation | Green or limits documented | Pending integrated run | [run IDs] |
+| Input recall | >= 90% | 10.0% conservative (23/230); 12.5% mapped-only diagnostic | CI run #21; synthetic stand-in adapter |
+| False-positive rate | <= 5% | 0.0% (200 benign cases) | CI run #21; synthetic stand-in adapter |
+| Decision latency | < 10 ms | 3.61 ms p95 in latest run; prior run 33.69 ms (variable) | CI runs #21 and #17; GitHub-hosted runner |
+| Guard overhead p95 | < 300 ms | Not measured | CI run #21; no isolated baseline comparison |
+| Member 5 CI suite | Green | Passed | https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52222445272 |
+| Adapter smoke evaluation | Green execution; limits documented | 430 input + 100 output + 100 policy cases; input recall below target | https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52222274559 |
 
-Do not replace "not measured" with zero. Do not use demo harness results as integrated pipeline results.
+Do not replace "not measured" with zero. Do not use demo harness results as integrated pipeline results. The input adapter is explicitly Member 2's stand-in, not Member 1's final pipeline; the 10.0% conservative recall is a failing synthetic lab result, not a production performance claim.
 
 ## 6. Dashboard and observability
 
