@@ -1,40 +1,37 @@
 # Day 60 — final demo, report and v0.1 handoff status
 
 **Review date:** 2026-12-28  
-**Reviewed main commit:** `07d3539d3c6a460ebe29f3bdd36394b87c125bae`  
+**Reviewed main commit:** `9f6a539591aba5adc45edb8ce469e16fa8d3d7ce`  
 **Classification:** experimental synthetic-data lab project; not production approved  
 **Decision:** **BLOCKED — final handoff not complete; do not create `v0.1` yet.**
 
 ## 1. Latest repository and CI verification
 
-PR [#57](https://github.com/madhab-tech-cyber/llm-guard/pull/57) is merged at `07d3539d3c6a460ebe29f3bdd36394b87c125bae`. It records the previous validation #41 evidence.
+PR [#58](https://github.com/madhab-tech-cyber/llm-guard/pull/58) is merged at `9f6a539591aba5adc45edb8ce469e16fa8d3d7ce`.
 
-Post-merge workflows triggered for the PR head completed successfully:
+Both workflows triggered on that exact merge commit completed successfully:
+- Member 5 validation [#45](https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52242816794) — SUCCESS.
+- Member 5 Day 35 Evaluation [#71](https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52242816725) — SUCCESS.
 
-| Workflow | Run | Result |
-|---|---|---|
-| Member 5 validation | [#42](https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52242358129) | SUCCESS |
-| Member 5 Day 35 Evaluation | [#68](https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52242358052) | SUCCESS |
+Validation #45 uploaded artifact `member5-live-evaluation-52242816794` (ID `18027628807`; SHA-256 `adcd255753727211b17a22d0c58e5f18aa9b9aec9f8687d1f8116211205fd1b9`; expires 2027-01-27). The artifact was downloaded and inspected. It contains input, output and policy synthetic adapter run metadata, case results, summaries, and a release metrics summary.
 
-Validation #42 compiled Member 5 modules, ran Member 5 unit tests, generated synthetic datasets, executed input/output/policy live adapters, verified evidence artifacts and uploaded artifact `member5-live-evaluation-52242358129` (artifact ID `18027154327`; SHA-256 `62643f5e66d83a008b0eea927789c4f98c3ba4d2260f82f64f33217790543300`; expires 2027-01-27).
+These workflow successes verify CI execution only. They do not imply that the frozen release thresholds passed or that final integrated-app, demo, report or team sign-off requirements are complete.
 
-These workflow successes verify CI execution only. The artifact's own release metrics report `BLOCKED`; this is not a Day 58 pass, final integrated-application verification, final timed rehearsal or team release approval.
+## 2. Latest artifact-backed synthetic adapter results — validation #45
 
-## 2. Latest artifact-backed synthetic adapter results — validation #42
+| Task | Boundary | Cases | Correct | Errors | UNMAPPED | p50 | p95 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Input | `run_input_stage` | 430 total; 384 evaluated | 223 | 0 | 46 | 4.1496 ms | 5.5891 ms |
+| Output | `inspect_output` | 100 | 100 | 0 | 0 | 0.0602 ms | 0.0848 ms |
+| Policy | `policy_engine.decide` | 100 | 100 | 0 | 0 | 2.4814 ms | 4.2640 ms |
 
-| Task | Boundary | Cases | Correct | p50 | p95 |
-|---|---|---:|---:|---:|---:|
-| Input | `run_input_stage` | 430 total; 384 evaluated; 46 UNMAPPED | 223 | 2.313 ms | 3.421 ms |
-| Output | `inspect_output` | 100 | 100 | 0.029 ms | 0.042 ms |
-| Policy | `policy_engine.decide` | 100 | 100 | 1.377 ms | 2.207 ms |
+Input conservative recall is **10.0% (23/230)** against the frozen **>=90%** requirement. FPR is **0.0% (0/200 benign)** against **<=5%**. Input p95 is **5.5891 ms** against **<10 ms** for this run only. Guard-overhead p95 is **not measured**. The 46 UNMAPPED cases comprise 40 jailbreak and 6 red-team cases. Injection recall is 20%, jailbreak conservative recall 0%, and red-team conservative recall 10%.
 
-Input conservative recall is **10.0% (23/230)** against the frozen **>=90%** requirement. FPR is **0.0% (0/200 benign)** against **<=5%**. Input p95 is **3.421 ms** against **<10 ms** in this run. Guard-overhead p95 is **not measured**. There are **46 UNMAPPED** suspicious verdicts: 40 jailbreak and 6 red-team. Injection recall is 20% (20/100), jailbreak conservative recall 0%, and red-team conservative recall 10% (3/30).
+Output and Policy adapter checks each report 100/100 correct with zero execution errors. These are component-boundary checks, not full integrated-application proof.
 
-Output and policy adapter smoke tests each report 100/100 correct with zero execution errors. These are component-boundary checks, not full integrated-application proof. The artifact metadata records `git_commit=1244cb19d50fb5062f2d88e6d5b3325d45db6be1`; this metadata is preserved separately from the PR merge commit.
+The full run IDs, dataset hashes and category-level counts are recorded in `docs/member5/day60-ci45-postmerge-evidence-2026-12-28.md`.
 
-Full run IDs, dataset hashes, category breakdown and artifact details are recorded in `docs/member5/day60-ci42-postmerge-evidence-2026-12-28.md`.
-
-**Conclusion:** recall fails, unmapped verdicts remain, and overhead is unmeasured. Day 58 remains BLOCKED regardless of the green workflow status.
+**Conclusion:** input recall fails, 46 verdicts remain unmapped, and guard overhead is unmeasured. Day 58 remains BLOCKED.
 
 ## 3. Day 60 artifact inventory
 
@@ -63,8 +60,6 @@ Full run IDs, dataset hashes, category breakdown and artifact details are record
 
 ## 5. Safe commands after owner evidence is available
 
-Run from the repository root on the exact reviewed candidate commit:
-
 ```powershell
 python -m unittest discover -s tests -p "test_member5_*.py" -v
 python member5_release_readiness.py
@@ -77,4 +72,4 @@ Only after Day 58 is PASS, final demo/report evidence is complete, all owner/tea
 
 ## 6. Current conclusion
 
-Member 5's evidence update PR #57 is merged and both post-merge workflows #42 and #68 passed. The artifact-backed threshold assessment remains BLOCKED: input recall is 10%, 46 verdicts are UNMAPPED, and guard overhead is unmeasured. Final demo, final report, hash manifests, integrated evidence and team approvals are still incomplete. The honest status is **release blocked / not ready to tag**.
+PR #58 is merged and both post-merge workflows #45 and #71 passed. The latest artifact-backed threshold assessment remains BLOCKED: input recall is 10%, 46 verdicts are UNMAPPED, and guard overhead is unmeasured. Final demo, final report, hash manifests, integrated evidence and team approvals remain incomplete. The honest status is **release blocked / not ready to tag**.
