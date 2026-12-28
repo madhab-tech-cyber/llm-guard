@@ -45,6 +45,10 @@ jobs:
         run: |
           python verify_member5_live_eval.py
 
+      - name: Run synthetic harness load baseline (demo only)
+        run: |
+          python member5_day35.py loadtest
+
       - name: Assess Day 58 release readiness
         if: always()
         run: |
