@@ -5,6 +5,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
+from member5_dashboard_views import render_evaluation_views
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 ROOT=Path(__file__).resolve().parent
@@ -146,7 +147,7 @@ def dashboard():
             except Exception: pass
         panels="".join(f"<div style='border:1px solid #ddd;border-radius:8px;padding:12px'><b>{html.escape(k)}</b><div>{v} scored case records</div></div>" for k,v in sorted(detector_counts.items())) or "<p>No saved detector score maps yet.</p>"
         bars="".join(f"<rect x='{i*18+4}' y='{90-(1 if e['decision']=='BLOCK' else .65 if e['decision']=='REDACT' else .4 if e['decision']=='FLAG' else .2)*70}' width='12' height='{(1 if e['decision']=='BLOCK' else .65 if e['decision']=='REDACT' else .4 if e['decision']=='FLAG' else .2)*70}' fill='#356ac3'><title>{html.escape(e['time_utc'])} {e['decision']}</title></rect>" for i,e in enumerate(events[-45:]))
-        return f"<h1>LLM Guard — Member 5</h1><p><b>Synthetic demo data.</b> Fixture only; not production monitoring or a live audit stream.</p><h2>Decisions</h2><p>Events: {n} · Blocked: {c['BLOCK']} · Block rate: {(100*c['BLOCK']/n if n else 0):.1f}%</p><svg viewBox='0 0 820 100' width='100%' height='100'>{bars}</svg><h2>Evaluation history</h2><table border=1><tr><th>Run</th><th>Task</th><th>Adapter</th><th>Cases</th><th>Errors</th><th>p95 ms</th></tr>{''.join(runs)}</table><h2>Per-detector score panels</h2><div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px'>{panels}</div><h2>Audit export</h2><p>Member 4 JSONL schema is supported; raw prompts, outputs and sensitive reasons are not shown.</p>"
+        return f"<h1>LLM Guard — Member 5</h1><p><b>Synthetic demo data.</b> Fixture only; not production monitoring or a live audit stream.</p><h2>Decisions</h2><p>Events: {n} · Blocked: {c['BLOCK']} · Block rate: {(100*c['BLOCK']/n if n else 0):.1f}%</p><svg viewBox='0 0 820 100' width='100%' height='100'>{bars}</svg><h2>Evaluation history</h2><table border=1><tr><th>Run</th><th>Task</th><th>Adapter</th><th>Cases</th><th>Errors</th><th>p95 ms</th></tr>{''.join(runs)}</table><h2>Per-detector score panels</h2><div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px'>{panels}</div><h2>Audit export</h2><p>Member 4 JSONL schema is supported; raw prompts, outputs and sensitive reasons are not shown.</p>{render_evaluation_views(RESULTS)}"
     class H(BaseHTTPRequestHandler):
         def do_GET(self):
             b=("<html><meta charset=utf-8><body>"+page()+"</body></html>").encode()
