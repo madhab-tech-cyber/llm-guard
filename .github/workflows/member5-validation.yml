@@ -45,6 +45,26 @@ jobs:
         run: |
           python verify_member5_live_eval.py
 
+      - name: Assess Day 60 final release gate
+        if: always()
+        run: |
+          set +e
+          python member5_final_release_gate.py
+          gate_status=$?
+          set -e
+          python - "$gate_status" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          code = int(sys.argv[1])
+          report = json.loads(Path("results/day60-release-readiness.json").read_text(encoding="utf-8"))
+          expected = "READY_TO_TAG" if code == 0 else "BLOCKED"
+          if code not in (0, 1) or report.get("status") != expected:
+              raise SystemExit("Day 60 gate exit status and saved report disagree.")
+          print(f"Day 60 release gate: {report['status']} ({report['blocked_checks']} blocked checks)")
+          PY
+
       - name: Upload synthetic live evaluation evidence
         if: always()
         uses: actions/upload-artifact@v4
