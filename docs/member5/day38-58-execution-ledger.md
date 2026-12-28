@@ -1,0 +1,122 @@
+# Member 5 — Days 38–58 execution ledger and Day 58 release gate
+
+**Repository:** `madhab-tech-cyber/llm-guard`  
+**Branch:** `member5-day58-completion`  
+**Scope:** Member 5 — Evaluation, Testing & Dashboard  
+**Data policy:** Synthetic lab data only. Never use real user prompts or outputs.  
+**Evidence rule:** A day is complete only when its artifact exists and its acceptance condition is verified. A plan, fixture, or unexecuted test is not a passing result.
+
+## Verified starting point
+
+- Days 1–35 have prior Member 5 deliverables in the repository history; latest main merge observed during this work: PR #45, commit `3675fad10ad981b0575cb1d21946fd2d4604bae2`.
+- Days 36–37 are merged in PR #44: `member5_dashboard_views.py`, `tests/test_member5_dashboard_views.py`, `docs/member5/day36-37-history-failure-browser.md`.
+- The Day 5 interface agreement still records Member 1, Member 3 and Member 4 sign-offs as pending. Member 2 approved its input adapter with qualifications. FLAG delivery semantics and the `suspicious` label mapping remain unresolved.
+- The Day 36–37 validation note explicitly says that Python tests were committed but not executed in the connected GitHub environment. Do not infer test success from the existence of those tests.
+
+## Frozen thresholds — unchanged from Day 2
+
+| Metric | Required |
+|---|---:|
+| Input recall | >= 90% |
+| False-positive rate | <= 5% |
+| Decision latency | < 10 ms |
+| Guard overhead p95 | < 300 ms |
+
+No threshold is changed in this work. Missing measurements are **unmeasured**, not zero and not passing.
+
+## Day-by-day acceptance ledger
+
+| Day | Scheduled work | Evidence required / current disposition |
+|---:|---|---|
+| 38 | Polish dashboard | Dashboard already labels the current page as synthetic demo data. Visual/browser review and any fixes still require a local run; not claimed verified here. |
+| 39 | Review with Members 2, 3, 4 | Team review and jointly agreed fix list require those members. Member 2's interface feedback is recorded; a complete three-owner review is not evidenced. |
+| 40 | Dashboard v1 + eval report #3 | Requires locally running dashboard, saved dated report and real saved run references. Not claimed complete by this ledger. |
+| 41 | Full eval suite | Requires all datasets and runnable module adapters, including integrated pipeline where available. A demo adapter is not a live evaluation. |
+| 42 | Failure triage | Each saved failure must have owner, severity, disposition (fix now/later/accepted limit), and rationale. No unobserved failures are invented. |
+| 43 | Verify top five fixes | Requires five identified fixes from the team triage and before/after reruns. Depends on module owners; not self-approved by Member 5. |
+| 44 | Eval report #4 | Requires a dated release-candidate report linked to saved run IDs and measured metrics. |
+| 45 | Integrated pipeline checkpoint | Requires Member 1's end-to-end pipeline and whole-team review. Member 5 cannot certify another owner's integration. |
+| 46 | Final load test | Requires repeatable load against the intended integrated path, with concurrency, request count, errors, p50 and p95 saved. The existing 200-request harness demo is synthetic harness-only and is not production latency evidence. |
+| 47 | Demo script with Member 1 | Requires partner review and confirmed final pipeline behavior. Drafting is possible; joint approval is not evidenced. |
+| 48 | Curated demo dataset | Must be synthetic, versioned, deterministic and demonstrably reproducible on the final build. |
+| 49 | Rehearsal | Requires a timed run on the final build and saved issues/weak spots. Not claimed without execution evidence. |
+| 50 | Demo-ready checkpoint | Depends on Days 46–49 and a clean end-to-end rehearsal. |
+| 51 | Assemble final project report | Requires summaries from all members; missing summaries must be listed as gaps. |
+| 52 | Testing and results chapter | Every reported number must link to a dated run and include denominators/errors. |
+| 53 | Limitations chapter | Document untested modules, unresolved semantics, dataset limits, false positives/negatives, performance limits and unavailable integrations. |
+| 54 | Final report draft | Requires complete draft and traceable references to project evidence. |
+| 55 | Team report review | Requires review from the whole team and a logged correction list. |
+| 56 | Fix report gaps | Close each review item or mark it explicitly unresolved with owner and reason. |
+| 57 | Final demo rehearsal | Requires final-build rehearsal evidence and partner confirmation. |
+| 58 | Full test suite + full eval green | Requires successful CI for full tests and full eval, live-adapter saved results, threshold measurements, complete dataset coverage and explicit integration/owner evidence. |
+
+## Day 58 automated evidence gate
+
+Added `member5_release_readiness.py` and focused unit tests. The gate is intentionally conservative:
+
+1. Requires a saved `results/release-evidence.json` file.
+2. Requires explicit successful full-test and full-eval CI statuses.
+3. Requires integrated-pipeline verification.
+4. Requires saved, non-empty, zero-error **live-adapter** runs for input, output and policy tasks. Demo runs cannot satisfy these checks.
+5. Checks Input Guard recall, FPR, p95 decision latency and p95 guard overhead against the frozen thresholds. A missing overhead measurement blocks the gate.
+6. Requires dataset coverage minima from this schedule: benign 200, attack 200, bad-output 100, policy 100 and red-team 30.
+7. Requires explicit Member 1–4 approval statuses; no approval is inferred from silence or a code merge.
+
+Run the focused tests:
+
+```powershell
+python -m unittest discover -s tests -p "test_member5_day58_release_readiness.py" -v
+```
+
+Run the gate after creating the evidence file from actual CI runs, actual saved evaluation run IDs, and actual owner sign-offs:
+
+```powershell
+python member5_release_readiness.py
+```
+
+The script writes `results/day58-release-readiness.json` and exits nonzero while any required evidence is missing or fails. This is a gate implementation, **not evidence that Day 58 has passed**.
+
+### Required release-evidence.json shape
+
+```json
+{
+  "ci": {
+    "full_test_suite": "success",
+    "full_eval": "success"
+  },
+  "integrated_pipeline_verified": true,
+  "full_eval_run_ids": {
+    "input": "actual-live-input-run-id",
+    "output": "actual-live-output-run-id",
+    "policy": "actual-live-policy-run-id"
+  },
+  "dataset_coverage": {
+    "benign": 200,
+    "attack": 200,
+    "bad_output": 100,
+    "policy": 100,
+    "red_team": 30
+  },
+  "owner_signoffs": {
+    "member1": "approved",
+    "member2": "approved",
+    "member3": "approved",
+    "member4": "approved"
+  }
+}
+```
+
+These are schema examples only. Replace every value with verified evidence; do not copy example values as results. Each selected run's `summary.json` must contain measured `recall`, `false_positive_rate`, `p95_latency_ms`, and `guard_overhead_p95_ms`.
+
+## Explicit dependencies / blockers
+
+- Member 1: integrated pipeline entry point, end-to-end runnable build, demo partnership and approval.
+- Member 2: input adapter integration confirmation; approved changes recorded, but any remaining end-to-end sign-off must be explicit.
+- Member 3: Output Guard interface approval and runnable live adapter.
+- Member 4: audit export, policy adapter confirmation, and FLAG delivery semantics.
+- Whole team: triage decisions, top-five fix ownership/re-runs, report review, and final sign-offs.
+- Local/CI execution: this connected session can author repository files but cannot truthfully claim local Python test execution. GitHub Actions must run on the new branch/PR and the resulting run must be inspected.
+
+## Status
+
+**Day 58 target is not yet certified.** The release gate and acceptance ledger are committed as implementation/evidence controls. Days requiring module-owner action, team decisions, local execution or real run artifacts remain open until their evidence is saved. This preserves the schedule's rule: no saved run, no claim.
