@@ -11,7 +11,7 @@ The Member 5 CI job completed successfully. It compiled the toolkit, ran all 20 
 
 | Live adapter | Cases | Correct | Errors | p95 latency |
 |---|---:|---:|---:|---:|
-| Input Guard → Policy Engine | 430 | 220 | 0 | 33.69 ms |
+| Input Guard → Policy Engine | 430 | 223 | 0 | 33.69 ms |
 | Output Guard | 100 | 100 | 0 | 0.057 ms |
 | Policy Engine | 100 | 100 | 0 | 21.17 ms |
 
