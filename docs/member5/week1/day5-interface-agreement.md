@@ -2,7 +2,7 @@
 
 **Project:** LLM Guard  
 **Owner:** Member 5 — Evaluation, Testing & Dashboard  
-**Branch:** `member5-eval-testing-dashboard`  
+**Branch:** `member5-day35-completion`  
 **Status:** Updated for Member 2 review; Member 2 integration contract accepted with the qualifications below.  
 **Integration baseline:** `main` at `b4b086a` (after PR #32).  
 **Scope:** Record observed interfaces and explicit decisions. This document does not imply approval from members who have not signed off.
