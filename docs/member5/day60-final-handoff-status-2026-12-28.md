@@ -1,37 +1,37 @@
 # Day 60 — final demo, report and v0.1 handoff status
 
 **Review date:** 2026-12-28  
-**Reviewed main commit:** `9f6a539591aba5adc45edb8ce469e16fa8d3d7ce`  
+**Reviewed main commit:** `6d1979fff805672c3123312bca15e5ed2f57c0e1`  
 **Classification:** experimental synthetic-data lab project; not production approved  
 **Decision:** **BLOCKED — final handoff not complete; do not create `v0.1` yet.**
 
 ## 1. Latest repository and CI verification
 
-PR [#58](https://github.com/madhab-tech-cyber/llm-guard/pull/58) is merged at `9f6a539591aba5adc45edb8ce469e16fa8d3d7ce`.
+PR [#59](https://github.com/madhab-tech-cyber/llm-guard/pull/59) is merged at `6d1979fff805672c3123312bca15e5ed2f57c0e1`.
 
 Both workflows triggered on that exact merge commit completed successfully:
-- Member 5 validation [#45](https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52242816794) — SUCCESS.
-- Member 5 Day 35 Evaluation [#71](https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52242816725) — SUCCESS.
+- Member 5 validation [#47](https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52243026533) — SUCCESS.
+- Member 5 Day 35 Evaluation [#73](https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52243026609) — SUCCESS.
 
-Validation #45 uploaded artifact `member5-live-evaluation-52242816794` (ID `18027628807`; SHA-256 `adcd255753727211b17a22d0c58e5f18aa9b9aec9f8687d1f8116211205fd1b9`; expires 2027-01-27). The artifact was downloaded and inspected. It contains input, output and policy synthetic adapter run metadata, case results, summaries, and a release metrics summary.
+Validation #47 uploaded artifact `member5-live-evaluation-52243026533` (ID `18029530897`; SHA-256 `390442646e5d265a18cd174878cfba155d956b09d56fdbd44cbb91063a86fcca`; expires 2027-01-27). The artifact was downloaded and inspected.
 
-These workflow successes verify CI execution only. They do not imply that the frozen release thresholds passed or that final integrated-app, demo, report or team sign-off requirements are complete.
+These green workflows verify that CI jobs executed. The artifact's threshold summary reports `BLOCKED`; green CI must not be represented as release approval.
 
-## 2. Latest artifact-backed synthetic adapter results — validation #45
+## 2. Latest artifact-backed synthetic adapter results — validation #47
 
 | Task | Boundary | Cases | Correct | Errors | UNMAPPED | p50 | p95 |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Input | `run_input_stage` | 430 total; 384 evaluated | 223 | 0 | 46 | 4.1496 ms | 5.5891 ms |
-| Output | `inspect_output` | 100 | 100 | 0 | 0 | 0.0602 ms | 0.0848 ms |
-| Policy | `policy_engine.decide` | 100 | 100 | 0 | 0 | 2.4814 ms | 4.2640 ms |
+| Input | `run_input_stage` | 430 total; 384 evaluated | 223 | 0 | 46 | 2.8287 ms | 30.1826 ms |
+| Output | `inspect_output` | 100 | 100 | 0 | 0 | 0.0391 ms | 0.0585 ms |
+| Policy | `policy_engine.decide` | 100 | 100 | 0 | 0 | 1.7321 ms | 20.1285 ms |
 
-Input conservative recall is **10.0% (23/230)** against the frozen **>=90%** requirement. FPR is **0.0% (0/200 benign)** against **<=5%**. Input p95 is **5.5891 ms** against **<10 ms** for this run only. Guard-overhead p95 is **not measured**. The 46 UNMAPPED cases comprise 40 jailbreak and 6 red-team cases. Injection recall is 20%, jailbreak conservative recall 0%, and red-team conservative recall 10%.
+Input conservative recall is **10.0% (23/230)** against the frozen **>=90%** requirement. FPR is **0.0% (0/200 benign)** against **<=5%**. Crucially, the aggregate release summary reports input decision p95 **30.1826 ms**, failing the **<10 ms** requirement. Guard-overhead p95 is **not measured**. The 46 UNMAPPED cases comprise 40 jailbreak and 6 red-team cases.
 
-Output and Policy adapter checks each report 100/100 correct with zero execution errors. These are component-boundary checks, not full integrated-application proof.
+Output and policy adapters each report 100/100 correct, but these are component-boundary smoke checks, not final integrated-application proof. Policy adapter p95 is 20.1285 ms in this run.
 
-The full run IDs, dataset hashes and category-level counts are recorded in `docs/member5/day60-ci45-postmerge-evidence-2026-12-28.md`.
+Detailed run IDs, dataset hashes and category results are recorded in `docs/member5/day60-ci47-postmerge-evidence-2026-12-28.md`.
 
-**Conclusion:** input recall fails, 46 verdicts remain unmapped, and guard overhead is unmeasured. Day 58 remains BLOCKED.
+**Conclusion:** recall fails, decision latency fails in this run, 46 verdicts remain unmapped, and guard overhead is unmeasured. Day 58 remains BLOCKED.
 
 ## 3. Day 60 artifact inventory
 
@@ -43,7 +43,7 @@ The full run IDs, dataset hashes and category-level counts are recorded in `docs
 | Final submitted report | `docs/member5/final-project-report.md` absent; draft exists | Complete only from verified evidence |
 | Final report hash manifest | `results/final-report-evidence.json` absent | Blocked until report exists |
 | Dataset hash manifest | `results/demo-dataset-evidence.json` absent | Blocked until hash is computed |
-| Day 58 readiness result | `results/day58-release-readiness.json` absent | Current evidence fails frozen recall gate |
+| Day 58 readiness result | `results/day58-release-readiness.json` absent | Current evidence fails frozen recall and latency gates |
 | Day 60 readiness result | `results/day60-release-readiness.json` absent | Not run; inputs incomplete |
 | Team sign-off | `results/team-release-signoff.json` exists; approvals pending | Blocked; pending is not approval |
 | Release tag | No `v0.1` | Correctly withheld |
@@ -53,7 +53,7 @@ The full run IDs, dataset hashes and category-level counts are recorded in `docs
 1. **Member 2 — Input Guard:** remediate injection and jailbreak misses; provide before/after synthetic evaluation against the frozen recall threshold.
 2. **Member 1 + Member 2:** agree and document suspicious/`FLAG` semantics and routing; do not silently convert `UNMAPPED` to ALLOW or BLOCK.
 3. **Member 1 — integration:** identify the actual integrated application entry point and exact candidate SHA; run full synthetic evaluation against that application.
-4. **Member 1 + Member 5 + team:** approve equivalent guard-off/guard-on methodology and record controlled repeated overhead p50/p95.
+4. **Member 1 + Member 5 + team:** investigate latency variability, run controlled repeated latency measurements, and record equivalent guard-off/guard-on overhead p95.
 5. **Members 1–4:** provide explicit approval or specific blocking reasons; record whole-team review.
 6. **Member 1 + Member 5:** perform the final 7–9 minute rehearsal on the exact reviewed commit and save the real run ID, duration, issue review, synthetic-only confirmation and Member 1 approval.
 7. **Member 5:** complete the report from verified evidence, compute report and dataset SHA-256 hashes, create evidence manifests, and run both release gates.
@@ -72,4 +72,4 @@ Only after Day 58 is PASS, final demo/report evidence is complete, all owner/tea
 
 ## 6. Current conclusion
 
-PR #58 is merged and both post-merge workflows #45 and #71 passed. The latest artifact-backed threshold assessment remains BLOCKED: input recall is 10%, 46 verdicts are UNMAPPED, and guard overhead is unmeasured. Final demo, final report, hash manifests, integrated evidence and team approvals remain incomplete. The honest status is **release blocked / not ready to tag**.
+PR #59 is merged and both post-merge workflows #47 and #73 passed. However, the latest artifact-backed threshold assessment is BLOCKED: input recall is 10%, decision p95 is 30.1826 ms, 46 verdicts are UNMAPPED, and guard overhead is unmeasured. Final demo, final report, hash manifests, integrated evidence and team approvals remain incomplete. The honest status is **release blocked / not ready to tag**.
