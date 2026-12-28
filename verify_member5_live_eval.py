@@ -51,6 +51,8 @@ def main() -> int:
     }
     measured = {
         "recall": input_summary.get("recall"),
+        "recall_binary_scored": input_summary.get("recall_binary_scored"),
+        "unmapped_expected_block": input_summary.get("unmapped_expected_block"),
         "false_positive_rate": input_summary.get("false_positive_rate"),
         "p95_latency_ms": input_summary.get("p95_latency_ms"),
         "guard_overhead_p95_ms": input_summary.get("guard_overhead_p95_ms"),
