@@ -45,6 +45,26 @@ jobs:
         run: |
           python verify_member5_live_eval.py
 
+      - name: Assess Day 58 release readiness
+        if: always()
+        run: |
+          set +e
+          python member5_release_readiness.py
+          gate_status=$?
+          set -e
+          python - "$gate_status" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          code = int(sys.argv[1])
+          report = json.loads(Path("results/day58-release-readiness.json").read_text(encoding="utf-8"))
+          expected = "PASS" if code == 0 else "BLOCKED"
+          if code not in (0, 1) or report.get("status") != expected:
+              raise SystemExit("Day 58 gate exit status and saved report disagree.")
+          print(f"Day 58 release readiness: {report['status']} ({report['blocked_checks']} blocked checks)")
+          PY
+
       - name: Assess Day 60 final release gate
         if: always()
         run: |
