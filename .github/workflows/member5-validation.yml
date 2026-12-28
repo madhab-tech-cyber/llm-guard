@@ -1,0 +1,27 @@
+name: Member 5 validation
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, member5-day58-completion]
+
+permissions:
+  contents: read
+
+jobs:
+  member5-unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile Member 5 modules
+        run: |
+          python -m compileall -q member5_day35.py member5_dashboard_views.py member5_release_readiness.py tests
+      - name: Run Member 5 unit tests
+        run: |
+          python -m unittest discover -s tests -p "test_member5_*.py" -v
