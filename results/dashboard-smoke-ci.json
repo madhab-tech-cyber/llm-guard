@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "classification": "synthetic_demo_data",
+  "workflow_run_id": 52246947453,
+  "pull_request_head_sha": "0b39b3c937e68bb83fa1e3ada8d376eb83456945",
+  "workflow_merge_ref_sha": "90b6a568ccd2df6250d5cbcf37878bb08a62d274",
+  "endpoint": "http://127.0.0.1:8765",
+  "http_status": 200,
+  "required_sections": [
+    "Synthetic demo data.",
+    "Decisions",
+    "Evaluation history",
+    "Failure browser"
+  ],
+  "production_monitoring": false,
+  "artifact_id": 18030242569,
+  "artifact_sha256": "af8cc0821d289c84f51aeb0d6fea32b5eec443f7c573dba131541f4c338d9c61"
+}

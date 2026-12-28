@@ -1,11 +1,29 @@
 # Day 60 — final demo, report and v0.1 handoff status
 
 **Review date:** 2026-12-28  
-**Latest reviewed main commit:** `1cacfde30bff912545aa151b2a8590e0977d69de`  
+**Latest reviewed main commit:** `1eeadc435ddac4d49bbc1c5e1941fa796107c500`  
 **Classification:** experimental synthetic-data lab project; not production approved  
 **Decision:** **BLOCKED — final handoff not complete; do not create `v0.1`.**
 
-## 1. Latest post-merge CI verification
+## Executed release gates
+
+The PR #66 validation workflow now executes both gate scripts and uploads their JSON results. Member 5 validation #52246245217 and Day 35 full test/coverage #52246245236 completed successfully. The saved Day 58 assessment is **BLOCKED (12/20 checks passed)**; Day 60 is **BLOCKED (2/6 checks passed)**. The report and curated dataset hashes verified. The remaining blockers are Input recall 10.0% vs 90%, 46 UNMAPPED verdicts, no integrated pipeline owner verification, unmeasured guard overhead, missing timed final rehearsal, pending Member 1–4 sign-offs and no matching approved candidate commit. Gate outputs are saved at `results/day58-release-readiness.json` and `results/day60-release-readiness.json`.
+
+
+## Latest post-merge evidence — CI #59 / Day 35 #85
+
+The latest main commit is `1eeadc435ddac4d49bbc1c5e1941fa796107c500`. Both post-merge workflows passed:
+- Member 5 validation #59: https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52245230063
+- Member 5 Day 35 Evaluation #85: https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52245230128
+
+Validation #59 artifact `18028404193` (`member5-live-evaluation-52245230063.zip`) SHA-256: `2fdbf1d3a9273903f3121d5b6ab0ad2f2eb4ee781658bbd18f265d38ec63e6c3`. Strict JSON parsing passed for every metadata/summary file and the aggregate release metrics and manifests.
+
+Latest artifact-backed results: Input `run_input_stage` 430 total / 384 evaluated, 223 correct, 46 UNMAPPED, conservative recall **10.0%**, FPR **0.0%**, p50 **4.1591 ms**, p95 **5.5524 ms**; Output `inspect_output` 100/100 correct, p95 **0.0848 ms**; Policy `policy_engine.decide` 100/100 correct, p95 **2.6826 ms**. Guard-overhead p95 remains **not measured**. The 46 UNMAPPED cases remain 40 jailbreak and 6 red-team. These are adapter-boundary smoke checks, not integrated application proof. The aggregate gate remains **BLOCKED** because recall, unmapped verdicts and overhead requirements are unmet.
+
+Full details: `docs/member5/day60-ci59-postmerge-evidence-2026-12-28.md`.
+
+
+## 1. Prior post-merge CI verification (CI #57)
 
 PR #64 is merged at `1cacfde30bff912545aa151b2a8590e0977d69de`. Both workflows triggered on that exact main commit completed successfully:
 - Member 5 validation #57 — SUCCESS: https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52244988933
@@ -13,7 +31,7 @@ PR #64 is merged at `1cacfde30bff912545aa151b2a8590e0977d69de`. Both workflows t
 
 Validation #57 artifact ID `18030220480`, filename `member5-live-evaluation-52244988933`, SHA-256 `a646305ab89192b5fe06d29d259a5881939d52f8c555dc807147ed6445abc17d`. It was downloaded and inspected. All three per-task summaries, metadata, aggregate `ci-release-metrics-summary.json`, demo dataset manifest, report manifest and signoff JSON parse successfully with strict JSON parsing.
 
-## 2. Latest adapter results (CI #57)
+## 2. Prior adapter results (CI #57)
 
 | Task | Boundary | Cases | Correct | Errors | UNMAPPED | p50 | p95 |
 |---|---|---:|---:|---:|---:|---:|---:|

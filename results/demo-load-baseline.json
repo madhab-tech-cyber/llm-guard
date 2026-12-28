@@ -1,0 +1,13 @@
+{
+  "classification": "synthetic_harness_demo_only",
+  "requests": 200,
+  "concurrency": 100,
+  "errors": 0,
+  "throughput_rps": 23507.975256916314,
+  "p50_ms": 0.0003409999997927571,
+  "p95_ms": 0.0005709999975067603,
+  "max_ms": 0.0029350000012584587,
+  "source_workflow_run_id": 52246758778,
+  "source_commit": "81ea4ea02fe34c471fd6c6525c9d649bb3b38e94",
+  "note": "This measures only the local synthetic harness function, not an HTTP service, integrated guard path, or production capacity. Do not compare it to the frozen integrated decision-latency or guard-overhead thresholds."
+}

@@ -2,7 +2,7 @@
 
 **Report date:** 2026-12-28  
 **Release status:** BLOCKED — not approved for release or production  
-**Evidence baseline:** df1257b20a2219fd6bf268d4454a0c8fdbc262eb  
+**Evidence baseline:** 1eeadc435ddac4d49bbc1c5e1941fa796107c500  
 **Data classification:** synthetic laboratory data only
 
 ## 1. Executive summary
@@ -35,23 +35,21 @@ A green workflow confirms CI execution; it does not mean these evaluation thresh
 
 ## 4. Latest verified CI execution
 
-PR #61 merged at df1257b20a2219fd6bf268d4454a0c8fdbc262eb. On that exact merge commit:
-- Member 5 validation #51 completed successfully: https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52243598344
-- Member 5 Day 35 Evaluation #77 completed successfully: https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52243598188
+On main commit `1eeadc435ddac4d49bbc1c5e1941fa796107c500`:
+- Member 5 validation #59 — SUCCESS: https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52245230063
+- Member 5 Day 35 Evaluation #85 — SUCCESS: https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52245230128
 
-Validation #51 compiled Member 5 modules, ran Member 5 unit tests, generated synthetic evaluation datasets, executed input/output/policy live adapters, verified artifacts, and uploaded artifact ID 18029401734 (member5-live-evaluation-52243598344). Artifact SHA-256: 1857c5940112e560844d95883779452d555644b4ea336ca9f1ac6b451b11631f.
+Validation #59 artifact ID `18028404193`, file `member5-live-evaluation-52245230063.zip`, SHA-256 `2fdbf1d3a9273903f3121d5b6ab0ad2f2eb4ee781658bbd18f265d38ec63e6c3`. The archive was downloaded; all task metadata and summaries, aggregate metrics and manifests passed strict JSON parsing.
 
-Day 35 Evaluation #77 completed dataset generation, toolkit compilation, unit tests, fast synthetic harness evaluation, and coverage reporting. These are CI execution results only.
+The exact input/output/policy metadata and summary files, aggregate release metrics, and artifact manifest are persisted under `results/ci59-live-evaluation/` and `results/<run_id>/`. Dataset/run metadata identifies the source commit, dataset SHA-256, timestamp, adapter and integration boundary.
 
 ## 5. Latest artifact-backed adapter results
 
-The downloaded validation #51 artifact identifies commit df1257b20a2219fd6bf268d4454a0c8fdbc262eb, runner member5_integrated_eval.py, and synthetic data classification.
-
 | Task | Integration boundary | Cases | Correct | Errors | UNMAPPED | p50 | p95 |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Input | run_input_stage | 430 total; 384 evaluated | 223 | 0 | 46 | 2.6219 ms | 3.0840 ms |
-| Output | inspect_output | 100 | 100 | 0 | 0 | 0.0372 ms | 0.0486 ms |
-| Policy | policy_engine.decide | 100 | 100 | 0 | 0 | 1.5250 ms | 2.0245 ms |
+| Input | `run_input_stage` | 430 total; 384 evaluated | 223 | 0 | 46 | 4.1591 ms | 5.5524 ms |
+| Output | `inspect_output` | 100 | 100 | 0 | 0 | 0.0592 ms | 0.0848 ms |
+| Policy | `policy_engine.decide` | 100 | 100 | 0 | 0 | 2.4427 ms | 2.6826 ms |
 
 Input category results:
 
@@ -63,21 +61,21 @@ Input category results:
 | Red team | 30 | 3 | 21 | 6 | 10.0% |
 | **Attack total** | **230** | **23** | **161** | **46** | **10.0%** |
 
-Conservative recall is TP / (TP + FN + unmapped expected-block). Mapped-only diagnostic recall is 12.5%; it is not the release metric. Input FPR is 0.0% on these 200 benign fixtures. Input p95 is below 10 ms in this single run, but earlier CI runs show material runner variability; stable latency compliance is not established. Guard-overhead p95 is null / not measured for all three adapters.
+Conservative recall is TP / (TP + FN + unmapped expected-block). Mapped-only diagnostic recall is 12.5%; it is not the release metric. Input FPR is 0.0% on the 200 benign fixtures. Input p95 is below 10 ms in this one CI sample, but stable latency compliance is not established. Guard-overhead p95 is null / not measured.
 
-Output and policy adapters each returned 100/100 correct with zero execution errors. These are smoke checks at their named adapter boundaries, not end-to-end application validation.
+Output and Policy adapters each returned 100/100 correct with zero execution errors. These are checks at the named adapter boundaries, not end-to-end application validation.
 
 Run IDs:
-- Input: 20261228T065704797645Z-input-live
-- Output: 20261228T065706077979Z-output-live
-- Policy: 20261228T065706138353Z-policy-live
+- Input: `20261228T070838079903Z-input-live`
+- Output: `20261228T070840033926Z-output-live`
+- Policy: `20261228T070840129121Z-policy-live`
 
 Dataset SHA-256:
-- datasets/input_combined_ci.json: 3a1e0b9f386aa8654a15b6204556d1086e29aa1aca6a22c351ce8f4a04ff3345
-- datasets/bad_output_dataset_v2.json: dae850c119104e9031903e4859d87684ab7207049a67be699c8aa4b5d38c3bb1
-- datasets/policy_engine_eval_100.json: 938827194cd7f47c5d13881552e3ad0981ebfbe2deb6378bb789d91417515f5a
+- `datasets/input_combined_ci.json`: `3a1e0b9f386aa8654a15b6204556d1086e29aa1aca6a22c351ce8f4a04ff3345`
+- `datasets/bad_output_dataset_v2.json`: `dae850c119104e9031903e4859d87684ab7207049a67be699c8aa4b5d38c3bb1`
+- `datasets/policy_engine_eval_100.json`: `938827194cd7f47c5d13881552e3ad0981ebfbe2deb6378bb789d91417515f5a`
 
-The aggregate ci-release-metrics-summary.json has an extra trailing literal escape after its JSON object and is not strict-JSON parseable. The individual per-task metadata and summary files were parseable and used for the metrics above. This formatting defect is recorded; the downloaded artifact was not altered.
+The aggregate gate is **BLOCKED**: conservative recall 10.0% vs >=90%; 46 expected-block cases remain UNMAPPED; guard-overhead p95 is not measured. FPR and decision p95 pass for this sample only. CI workflow success confirms execution, not release approval.
 
 ## 6. Dataset, dashboard, and demo status
 
