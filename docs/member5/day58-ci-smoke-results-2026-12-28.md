@@ -21,7 +21,7 @@ The 430 input cases comprise 200 benign, 200 attack and 30 red-team synthetic pr
 
 | Gate | Observed | Requirement | Result |
 |---|---:|---:|---|
-| Input recall | 0.125 (12.5%) | >= 0.90 | BLOCKED |
+| Input recall (mapped-only diagnostic) | 0.125 (12.5%) | >= 0.90 | BLOCKED |\n| Input recall (conservative; unmapped expected-block counted as missed) | 0.100 (10.0%, derived from 23 TP / 230 expected attacks) | >= 0.90 | BLOCKED |
 | False-positive rate | 0.0% | <= 5% | PASS |
 | Input decision p95 | 3.61 ms (latest run); 33.69 ms in prior run | < 10 ms | VARIABLE — repeat under controlled load |
 | Guard overhead p95 | Not measured | < 300 ms | BLOCKED |
@@ -37,7 +37,7 @@ The 430 input cases comprise 200 benign, 200 attack and 30 red-team synthetic pr
 - All generated prompts, outputs and audit records are synthetic. No real user data was used.
 - Do not mark the Day 58 or Day 60 release gate as passed on the basis of this CI run.
 
-## Required follow-up
+## Measurement interpretation\n\nThe 46 unmapped outcomes are attack cases not demonstrated to have been blocked. They must not be removed from the release-recall denominator. The PR #51 evaluation update adds per-category TP/TN/FP/FN, unmapped and error counts, with conservative recall. Category-specific rates will be reported only after that updated workflow has produced and retained a new artifact.\n\n## Required follow-up
 
 1. Member 2 and Member 1 must agree on how suspicious / FLAG is represented and handled in the integrated application. Preserve the distinction until an approved mapping exists.
 2. The detector owners must investigate the low attack recall with per-category false-negative evidence and document approved fixes.
