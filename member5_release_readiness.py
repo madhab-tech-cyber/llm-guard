@@ -93,6 +93,12 @@ def assess_release(results_dir: Path, evidence_path: Path) -> dict[str, Any]:
         fpr = summary.get("false_positive_rate")
         p95 = summary.get("p95_latency_ms")
         overhead = summary.get("guard_overhead_p95_ms")
+        unmapped = summary.get("unmapped")
+        checks.append(_check(
+            "input_unmapped_cases",
+            isinstance(unmapped, int) and unmapped == 0,
+            f"Unmapped Input Guard verdicts: {unmapped!r}; require an explicit approved mapping before binary scoring.",
+        ))
         checks.append(_check(
             "input_recall",
             isinstance(recall, (int, float)) and recall >= FROZEN_THRESHOLDS["input_recall_min"],
@@ -114,7 +120,7 @@ def assess_release(results_dir: Path, evidence_path: Path) -> dict[str, Any]:
             f"Measured overhead p95: {overhead!r} ms; required < 300 ms.",
         ))
     else:
-        for name in ("input_recall", "false_positive_rate", "decision_latency_p95", "guard_overhead_p95"):
+        for name in ("input_unmapped_cases", "input_recall", "false_positive_rate", "decision_latency_p95", "guard_overhead_p95"):
             checks.append(_check(name, False, "No valid live Input Guard run; threshold is unmeasured."))
 
     coverage = evidence.get("dataset_coverage")
