@@ -1,27 +1,27 @@
 # Day 60 — final demo, report and v0.1 handoff status
 
 **Review date:** 2026-12-28  
-**Latest reviewed main commit:** `1edefdf485529d6124e3a96c2fe3db19a92a0676`  
+**Latest reviewed main commit:** `1cacfde30bff912545aa151b2a8590e0977d69de`  
 **Classification:** experimental synthetic-data lab project; not production approved  
 **Decision:** **BLOCKED — final handoff not complete; do not create `v0.1`.**
 
-## 1. Latest CI verification
+## 1. Latest post-merge CI verification
 
-PR #63 is merged at `1edefdf485529d6124e3a96c2fe3db19a92a0676`. On that exact main commit:
-- Member 5 validation #55 — SUCCESS: https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52244580340
-- Member 5 Day 35 Evaluation #81 — SUCCESS: https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52244580453
+PR #64 is merged at `1cacfde30bff912545aa151b2a8590e0977d69de`. Both workflows triggered on that exact main commit completed successfully:
+- Member 5 validation #57 — SUCCESS: https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52244988933
+- Member 5 Day 35 Evaluation #83 — SUCCESS: https://github.com/madhab-tech-cyber/llm-guard/actions/runs/52244989083
 
-Validation #55 artifact ID `18029491663`, filename `member5-live-evaluation-52244580340`, SHA-256 `096a139d869ae35ff405c98c4ce77f6d8c95a64434bbed7ac02b61179d31b9ac`. It was downloaded and inspected. All three per-task summaries and the aggregate `ci-release-metrics-summary.json` parse as strict JSON; this confirms the PR #63 serialization regression is fixed in this run.
+Validation #57 artifact ID `18030220480`, filename `member5-live-evaluation-52244988933`, SHA-256 `a646305ab89192b5fe06d29d259a5881939d52f8c555dc807147ed6445abc17d`. It was downloaded and inspected. All three per-task summaries, metadata, aggregate `ci-release-metrics-summary.json`, demo dataset manifest, report manifest and signoff JSON parse successfully with strict JSON parsing.
 
-## 2. Latest adapter results
+## 2. Latest adapter results (CI #57)
 
 | Task | Boundary | Cases | Correct | Errors | UNMAPPED | p50 | p95 |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Input | `run_input_stage` | 430 total; 384 evaluated | 223 | 0 | 46 | 2.2980 ms | 2.8967 ms |
-| Output | `inspect_output` | 100 | 100 | 0 | 0 | 0.0286 ms | 0.0445 ms |
-| Policy | `policy_engine.decide` | 100 | 100 | 0 | 0 | 1.3408 ms | 1.4490 ms |
+| Input | `run_input_stage` | 430 total; 384 evaluated | 223 | 0 | 46 | 4.1446 ms | 4.8774 ms |
+| Output | `inspect_output` | 100 | 100 | 0 | 0 | 0.0590 ms | 0.0832 ms |
+| Policy | `policy_engine.decide` | 100 | 100 | 0 | 0 | 2.5553 ms | 4.2656 ms |
 
-Input conservative recall remains **10.0% (23/230)** against >=90%; FPR is **0.0% (0/200)**; input p95 is 2.8967 ms in this one CI run. Guard-overhead p95 remains null / not measured. The 46 UNMAPPED expected-block cases remain 40 jailbreak and 6 red-team. Output and Policy each report 100/100 correct. These are component adapter checks, not integrated application proof.
+Input conservative recall remains **10.0% (23/230)** against >=90%; diagnostic binary-scored recall is 12.5% and is not the release metric. FPR is **0.0% (0/200)**. Input p95 is 4.8774 ms in this one CI run. Guard-overhead p95 remains null / not measured. The 46 UNMAPPED expected-block cases remain 40 jailbreak and 6 red-team. Output and Policy each report 100/100 correct. These are component adapter checks, not integrated application proof.
 
 Dataset hashes:
 - Input `datasets/input_combined_ci.json`: `3a1e0b9f386aa8654a15b6204556d1086e29aa1aca6a22c351ce8f4a04ff3345`
@@ -29,17 +29,17 @@ Dataset hashes:
 - Policy `datasets/policy_engine_eval_100.json`: `938827194cd7f47c5d13881552e3ad0981ebfbe2deb6378bb789d91417515f5a`
 
 Run IDs:
-- Input: `20261228T070358934700Z-input-live`
-- Output: `20261228T070400088160Z-output-live`
-- Policy: `20261228T070400147100Z-policy-live`
+- Input: `20261228T070656865706Z-input-live`
+- Output: `20261228T070658802326Z-output-live`
+- Policy: `20261228T070658894779Z-policy-live`
 
 ## 3. Member 5 artifacts
 
-- `docs/member5/final-project-report.md`: evidence-based technical status report, explicitly BLOCKED. Its evidence baseline is earlier than this handoff refresh; see this handoff and the CI #55 artifact for the latest run.
-- `results/final-report-evidence.json`: existing report SHA-256 manifest; report has not been modified by this refresh.
+- `docs/member5/final-project-report.md`: evidence-based technical status report, explicitly BLOCKED. Its evidence baseline is earlier than this handoff refresh; the CI #57 artifact and accompanying evidence note record the latest adapter run.
+- `results/final-report-evidence.json`: report SHA-256 manifest; report file was not modified in this refresh.
 - `results/demo-dataset-evidence.json`: curated synthetic dataset SHA-256 manifest.
-- `docs/member5/day60-ci53-postmerge-evidence-2026-12-28.md`: previous post-merge CI #53 evidence.
-- PR #63 fixed the aggregate CI summary writer's literal backslash+n defect and added a strict-JSON regression test. CI #55 artifact confirms valid JSON output.
+- `docs/member5/day60-ci55-postmerge-evidence-2026-12-28.md`: previous post-merge CI evidence.
+- PR #63 fixed the aggregate CI summary writer's literal backslash+n defect and added a strict-JSON regression test. CI #57 confirms the aggregate and per-task JSON files parse correctly.
 
 ## 4. Release blockers
 
