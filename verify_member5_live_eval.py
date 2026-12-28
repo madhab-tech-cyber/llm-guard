@@ -8,6 +8,12 @@ ROOT = Path(__file__).resolve().parent
 RESULTS = ROOT / "results"
 
 
+def write_report(report: dict, output_path: Path) -> None:
+    """Write strict JSON followed by one actual newline."""
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+
+
 def main() -> int:
     required = {"input", "output", "policy"}
     seen: dict[str, Path] = {}
@@ -78,10 +84,7 @@ def main() -> int:
         "checks": checks,
         "note": "CI smoke success only confirms adapters execute. A BLOCKED threshold report must not be represented as release approval.",
     }
-    RESULTS.mkdir(parents=True, exist_ok=True)
-    (RESULTS / "ci-release-metrics-summary.json").write_text(
-        json.dumps(report, indent=2) + "\\n", encoding="utf-8"
-    )
+    write_report(report, RESULTS / "ci-release-metrics-summary.json")
     print("Day 58 threshold assessment: " + report["status"])
     print(json.dumps(report, indent=2))
     return 0
