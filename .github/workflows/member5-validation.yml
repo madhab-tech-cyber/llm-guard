@@ -31,7 +31,7 @@ jobs:
       - name: Generate synthetic evaluation datasets
         run: |
           python member5_day35.py generate
-          python -c "import json,pathlib; p=pathlib.Path('datasets'); rows=json.loads((p/'benign_dataset_v2.json').read_text())+json.loads((p/'attack_dataset_v2.json').read_text()); (p/'input_combined_ci.json').write_text(json.dumps(rows), encoding='utf-8')"
+          python -c "import json,pathlib; p=pathlib.Path('datasets'); rows=json.loads((p/'benign_dataset_v2.json').read_text())+json.loads((p/'attack_dataset_v2.json').read_text())+json.loads((p/'red_team_suite_v1.json').read_text()); (p/'input_combined_ci.json').write_text(json.dumps(rows), encoding='utf-8')"
       - name: Run integrated live input evaluation
         run: |
           python member5_integrated_eval.py --task input --dataset datasets/input_combined_ci.json
@@ -44,3 +44,12 @@ jobs:
       - name: Verify live evaluation artifacts
         run: |
           python verify_member5_live_eval.py
+
+      - name: Upload synthetic live evaluation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: member5-live-evaluation-${{ github.run_id }}
+          path: results/
+          if-no-files-found: warn
+          retention-days: 30
