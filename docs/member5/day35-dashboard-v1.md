@@ -20,4 +20,4 @@ Open `http://127.0.0.1:8765`.
 
 The loader uses Member 4's minimized JSONL fields: `time_utc`, `request_id`, `stage`, `decision`, `policy_version`, `reason_code`, and `rule_id`. The checked-in/generated fixture is synthetic and schema-compatible; it is not a live export from Member 4. Replace it with the actual audit export only after the handoff is supplied and verified.
 
-The dashboard is a local demo, not a production monitoring service.
+The dashboard is a local demo, not a production monitoring service. A GitHub Actions smoke test now starts it locally and verifies HTTP 200 plus the Synthetic demo data, Decisions, Evaluation history, and Failure browser sections. Evidence: `results/dashboard-smoke-ci.json`. This does not verify a live Member 4 audit export or replace the final human demo walkthrough.

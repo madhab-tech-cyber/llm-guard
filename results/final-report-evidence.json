@@ -1,0 +1,9 @@
+{
+  "path": "docs/member5/final-project-report.md",
+  "sha256": "c61f1e28599e76e37c8b677353b190f87ace554fa49383e6c6ec16ca11a7709c",
+  "algorithm": "SHA-256",
+  "report_status": "final_evidence_based_status_report",
+  "release_status": "BLOCKED",
+  "data_classification": "synthetic_laboratory_evidence_only",
+  "source_commit": "1eeadc435ddac4d49bbc1c5e1941fa796107c500"
+}
