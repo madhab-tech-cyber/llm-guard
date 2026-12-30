@@ -160,3 +160,6 @@ The remaining scheduled work is **not all accepted as complete**:
 - Day 60: final handoff BLOCKED (2/6 passed, 4 blocked); do not create v0.1.
 
 The latest known technical blockers remain Input Guard conservative recall 10.0% vs frozen >=90%, 46 UNMAPPED verdicts, no integrated pipeline owner verification, unmeasured guard-overhead p95, missing Members 1–4 / whole-team approvals, and no timed final-build rehearsal. Frozen thresholds are unchanged. The project remains synthetic-only, experimental, and not production approved.
+
+
+**Day 44 follow-up (2026-12-30):** `docs/member5/day44-evaluation-report-4.md` was added with the CI #59 measured adapter results, exact run IDs, dataset hashes, frozen-threshold assessment and owner actions. It is an evidence report, not a claim that remediation or release gates passed.
