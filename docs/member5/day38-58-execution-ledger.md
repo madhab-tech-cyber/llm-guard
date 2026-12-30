@@ -136,3 +136,27 @@ The new GitHub Actions workflow `Member 5 validation` completed successfully for
 ## Day 40–41 evidence update — 2026-12-30
 
 See `day40-evaluation-report-3.md` and `day41-full-evaluation-suite.md`. Workflow runs are successful execution evidence for the checked-in available-module harness; they do not establish threshold compliance, integrated end-to-end operation, team sign-off, or production readiness.
+
+
+## Accelerated closeout reconciliation — 2026-12-30
+
+See `docs/member5/day42-60-final-closeout-2026-12-30.md` for the evidence-backed day-by-day disposition from Day 42 through Day 60. The repository already contains the final report, curated demo dataset and SHA-256 manifest, demo run sheet, rehearsal plan, Day 58 gate output, Day 59 checklist review, and Day 60 handoff/gate evidence.
+
+The remaining scheduled work is **not all accepted as complete**:
+- Day 42 failure triage: documented from saved category-level and CI #59 evidence, with owner/disposition.
+- Day 43 top-five fixes: blocked pending Member 2 / Member 1+2 / Member 1+Member 5 fixes and before/after reruns; no fix is fabricated.
+- Day 44 report #4: latest evidence-backed report/results reconciled; no new metrics invented.
+- Day 45 integrated checkpoint: blocked pending Member 1 integrated application evidence.
+- Day 46 final integrated load/overhead test: blocked; existing demo harness is not final integrated performance evidence.
+- Day 47 script: draft exists; Member 1 joint review/approval pending.
+- Day 48 curated synthetic dataset: present, 9 cases, manifest hash verified.
+- Day 49 and 57 actual rehearsal: not performed; rehearsal plan only.
+- Day 50 demo-ready checkpoint: blocked by missing integrated load and rehearsal evidence.
+- Day 51–54 report: technical status report is assembled, results and limitations documented, and report hash manifest exists; cross-member summaries/review are not evidenced.
+- Day 55 team review: pending; no corrections or approvals fabricated.
+- Day 56 report evidence refresh: existing post-merge CI refresh recorded.
+- Day 58: automated gate BLOCKED (12/20 passed, 8 blocked).
+- Day 59: release sign-off BLOCKED / not granted.
+- Day 60: final handoff BLOCKED (2/6 passed, 4 blocked); do not create v0.1.
+
+The latest known technical blockers remain Input Guard conservative recall 10.0% vs frozen >=90%, 46 UNMAPPED verdicts, no integrated pipeline owner verification, unmeasured guard-overhead p95, missing Members 1–4 / whole-team approvals, and no timed final-build rehearsal. Frozen thresholds are unchanged. The project remains synthetic-only, experimental, and not production approved.
