@@ -45,7 +45,7 @@ For each item, completion requires the exact code commit, same versioned synthet
 
 ## Day 44 — Evaluation Report #4
 
-The latest evidence-backed release-candidate report is the existing `docs/member5/final-project-report.md`, supplemented by `docs/member5/day60-final-handoff-status-2026-12-28.md` and the CI #59 evidence note. The latest recorded component-adapter results are:
+**Evaluation Report #4 created:** `docs/member5/day44-evaluation-report-4.md`. It consolidates the latest artifact-backed CI #59 component-adapter metrics, run IDs, dataset hashes, frozen-threshold assessment and blockers. The existing `docs/member5/final-project-report.md` and `docs/member5/day60-final-handoff-status-2026-12-28.md` remain the broader project status sources. The latest recorded component-adapter results are:
 
 | Task | Cases | Correct | Errors | p50 | p95 |
 |---|---:|---:|---:|---:|---:|
