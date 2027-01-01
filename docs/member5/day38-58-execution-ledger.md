@@ -163,3 +163,10 @@ The latest known technical blockers remain Input Guard conservative recall 10.0%
 
 
 **Day 44 follow-up (2026-12-30):** `docs/member5/day44-evaluation-report-4.md` was added with the CI #59 measured adapter results, exact run IDs, dataset hashes, frozen-threshold assessment and owner actions. It is an evidence report, not a claim that remediation or release gates passed.
+
+
+## Day 43 verification recheck — 2027-01-01
+
+Added `docs/member5/day43-top-five-fix-verification-2027-01-01.md`. Re-inspected the target branch, current main, open PR list, Member 2 branch and PR #40 history. Target branch was 7 commits ahead / 0 behind before this documentation update; no open PRs were found. Member 2's branch HEAD `e80e13c58bacd9d5307d6324bec4467fc7cac977` is 29 ahead / 252 behind current main and its listed diff consists of new `scanners/input-guard/innovation/` files, not a core detector remediation. The older Member 2 PR #40 metrics are not comparable before/after reruns of the current CI #59 dataset.
+
+**Day 43 remains BLOCKED:** no owner-approved candidate fixes, same-dataset before/after run IDs, approved suspicious/FLAG contract, or integrated Member 1 guard-overhead measurements were found. No detector/policy code was changed and no fixes are claimed as verified. See the Day 43 evidence note for exact branch/PR and owner dependencies.
